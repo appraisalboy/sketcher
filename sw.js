@@ -1,5 +1,5 @@
 // Gets the newest page when there's a signal, and the saved copy when there isn't.
-const STORE='sketcher-17',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const STORE='sketcher-18',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(STORE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=STORE&&x.startsWith('sketcher-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
