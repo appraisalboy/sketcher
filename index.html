@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ffcf1a"><meta name="robots" content="noindex">
 <style>body{margin:0}[hidden]{display:none!important}</style>
-<title>Appraisalboy</title>
+<title>AppraisalBoy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Appraisalboy, an inspection app for appraisers: sketch, room labels, checklist and notes. A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
+<meta name="claude:search" content="AppraisalBoy, an inspection app for appraisers: sketch, room labels, checklist and notes. A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--paper:light-dark(#fff,#15181b);--grid:light-dark(#d5e3ea,#28323a);--ink:light-dark(#14171a,#f3f3ee);--soft:light-dark(#4d565e,#b4bcc2);--laser:light-dark(#d3101f,#ff5a5f);--tape:#ffcf1a;--key:#fff6cf;--on:#17150a}
@@ -88,7 +88,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 </style>
 </head><body>
 <div class="wrap"><div class="app">
-<header><h1>Appraisalboy</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="tl" aria-pressed="false">List</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<header><h1>AppraisalBoy</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="tl" aria-pressed="false">List</button><button id="tn" aria-pressed="false">Notes</button></div></header>
 <div id="checks" hidden></div>
 <div id="stage"><div id="draw"></div><ol id="log" hidden></ol></div>
 <div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
@@ -145,7 +145,7 @@ window.claude={use:async n=>{
   /* Headset: Android's dictation only listens to the tablet's mic, so this path does its own. */
   let W=null,ready=null,cap=null,onReady=null;
   const note=(t,top,bad)=>{const e=document.getElementById('hsnote');if(e)e.textContent=t;if(top)window.laserSay?.(t,bad)};
-  let stall=null;const moving=()=>{clearTimeout(stall);stall=setTimeout(()=>note('Speech is taking a long time to get ready. Check the Wi-Fi, then close and reopen Appraisalboy.',true,true),90000)};
+  let stall=null;const moving=()=>{clearTimeout(stall);stall=setTimeout(()=>note('Speech is taking a long time to get ready. Check the Wi-Fi, then close and reopen AppraisalBoy.',true,true),90000)};
   const tell=t=>{const v=window.speechSynthesis;if(!v||!document.getElementById('aloud')?.checked)return;v.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';v.speak(u)};
   const tidy=t=>{t=t.trim().replace(/^[\s.,…-]+|[\s.,…!?]+$/g,'');if(!/[a-z0-9]/i.test(t))return'';
     if(!document.querySelector('.notes')&&/^(?:(?:and|an?|i|on|un|in)[ -]?(?:do|doo|due|oh|dew)(?: it)?|a?doo)$/i.test(t))return'undo';
