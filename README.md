@@ -1,4 +1,4 @@
-# House wall sketcher
+# Appraisalboy
 
 Draws a house outline from wall lengths that are tapped, spoken, or sent by a Bosch GLM400C laser over Bluetooth. Open it in Chrome.
 

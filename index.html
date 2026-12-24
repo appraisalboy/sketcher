@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ffcf1a"><meta name="robots" content="noindex">
 <style>body{margin:0}[hidden]{display:none!important}</style>
-<title>House wall sketcher</title>
+<title>Appraisalboy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
+<meta name="claude:search" content="Appraisalboy, an inspection app for appraisers: sketch, room labels, checklist and notes. A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--paper:light-dark(#fff,#15181b);--grid:light-dark(#d5e3ea,#28323a);--ink:light-dark(#14171a,#f3f3ee);--soft:light-dark(#4d565e,#b4bcc2);--laser:light-dark(#d3101f,#ff5a5f);--tape:#ffcf1a;--key:#fff6cf;--on:#17150a}
@@ -52,6 +52,14 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 #fold,.foldy{display:flex;align-items:center;gap:10px;background:none;padding:0;text-align:left;font-weight:700}#fold{font-size:22px;width:100%}.foldy{font-size:19px;flex:1}
 .tri{width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;flex:none;transition:transform .15s}[aria-expanded=true]>.tri{transform:rotate(90deg)}
 .lite{background:#fff;color:var(--on);border-color:var(--on)}#palette{margin:10px 0 0}#rtop{margin:0;gap:8px}#rtop button{padding:0 11px}#palette button[aria-pressed=true]{background:#b80d1a;border-color:#b80d1a;color:#fff}#palette i{flex-basis:100%;height:0}
+@media(max-width:480px){header{flex-wrap:wrap}#name{flex-basis:100%}.tabs{flex:1}.tabs button{flex:1}}
+#checks{padding:4px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}#checks h2{margin:22px 0 4px}
+.it{border-bottom:1px solid var(--grid);padding:12px 0 14px;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;align-items:start}.it>b{font-size:20px;line-height:28px}.it small{display:block;font-size:16px;font-weight:500;color:var(--soft)}
+.tick{width:26px;height:26px;border:2px solid var(--soft);border-radius:50%;position:relative}.done .tick{background:#176b2c;border-color:#176b2c}.done .tick::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.ans{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ans button{background:none;border:2px solid var(--soft);padding:0 14px;height:46px;font-weight:600}.ans button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ans input{background:none;border:2px solid var(--soft);border-radius:8px;height:46px;padding:0 12px;font-size:18px;flex:1 1 12em}.ans input.ft{flex:0 0 6em;font-weight:700}.ans input.yr{flex:0 1 11em}.ans label{display:flex;align-items:center;gap:8px;font-weight:600}
+.it .x{grid-column:2;justify-self:start;background:none;text-decoration:underline;padding:0;color:var(--soft)}
+.list #stage,.list .status,.list .more{display:none}.list .side{position:sticky;bottom:0;z-index:2}.list .entry{margin:0}
 #ask{border:0;border-radius:14px;padding:22px;max-width:min(92vw,400px);background:var(--paper);color:var(--ink)}#ask::backdrop{background:#000a}#ask p{margin:0 0 18px;font-size:20px;font-weight:600}#ask button{flex:1;height:54px;font-size:18px;font-weight:700}#askyes{background:#b80d1a;color:#fff}
 .rooms #stage .mk{cursor:grab}
 #walls ol{list-style:none;margin:0;padding:0}
@@ -63,6 +71,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 #saved,.note{color:var(--soft);font-size:15px;margin:0}
 .more p{margin:4px 0;max-width:62ch}
 @media(min-width:820px){
+ #checks{grid-column:1;grid-row:2/4;overflow-y:auto}.list .side{position:static;align-self:start}
  .wrap{display:grid;grid-template-columns:1fr 440px;height:100%}
  .app{display:contents}
  header{grid-column:1;grid-row:1}.wrap{grid-template-rows:auto 1fr auto}
@@ -72,7 +81,8 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 </style>
 </head><body>
 <div class="wrap"><div class="app">
-<header><h1>House wall sketcher</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<header><h1>Appraisalboy</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="tl" aria-pressed="false">List</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<div id="checks" hidden></div>
 <div id="stage"><div id="draw"></div><ol id="log" hidden></ol></div>
 <div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
 <div class="side"><section class="pad" aria-label="Enter walls">
@@ -92,10 +102,10 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <label class="check"><input type="checkbox" id="headset">Use the headset mic</label><p class="angle" id="hsnote" aria-live="polite">Off. The first time you check this, it downloads about 90 MB, so do it on Wi-Fi.</p>
 </div>
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
-<div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
+<div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes and list</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="remove">Delete sketch</button><button class="line" id="new">New sketch</button></div><p id="saved"></p></div>
 <div><h2>Using the laser</h2><p>Turn the laser on and press its right arrow (+) to turn on its Bluetooth. Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
-<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
+<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms and List, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between them. “Go to list” opens the checklist.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
 <dialog id="ask" aria-labelledby="askq"><p id="askq"></p><div class="two"><button id="askyes">Delete</button><button id="askno" class="line">Keep it</button></div></dialog>
@@ -127,7 +137,7 @@ window.claude={use:async n=>{
   /* Headset: Android's dictation only listens to the tablet's mic, so this path does its own. */
   let W=null,ready=null,cap=null,onReady=null;
   const note=(t,top,bad)=>{const e=document.getElementById('hsnote');if(e)e.textContent=t;if(top)window.laserSay?.(t,bad)};
-  let stall=null;const moving=()=>{clearTimeout(stall);stall=setTimeout(()=>note('Speech is taking a long time to get ready. Check the Wi-Fi, then close and reopen Sketcher.',true,true),90000)};
+  let stall=null;const moving=()=>{clearTimeout(stall);stall=setTimeout(()=>note('Speech is taking a long time to get ready. Check the Wi-Fi, then close and reopen Appraisalboy.',true,true),90000)};
   const tell=t=>{const v=window.speechSynthesis;if(!v||!document.getElementById('aloud')?.checked)return;v.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';v.speak(u)};
   const tidy=t=>{t=t.trim().replace(/^[\s.,…-]+|[\s.,…!?]+$/g,'');if(!/[a-z0-9]/i.test(t))return'';
     if(!document.querySelector('.notes')&&/^(?:(?:and|an?|i|on|un|in)[ -]?(?:do|doo|due|oh|dew)(?: it)?|a?doo)$/i.test(t))return'undo';
@@ -332,8 +342,8 @@ const area0=()=>({name:'Level 1',from:null,first:0,walls:[]});
 const fresh=()=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',parts:[area0()],updated:0});
 const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){v.parts=[{...area0(),first:v.first=='left'?180:0,walls:v.walls||[]}];delete v.walls;delete v.first}return v};
 let S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,cutting=false,ptWall=null,swap=null,trim=false,done='',focus=null,drop=null,msel=null,view=null,openWalls=false,openParts=new Set(),V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=/^(notes|rooms)$/.test(o.mode)?o.mode:'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
-const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':''};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=/^(notes|rooms|list)$/.test(o.mode)?o.mode:'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
+const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':'';if(mode=='list')$('entry').textContent=m};
 function beep(ok,force){if(!(live||force)||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.4))}
 const P=()=>S.parts[cur],lay=()=>{const L=layout(S.parts);giveNumbers(S,L);return L},any=()=>S.parts.some(p=>p.walls.length);
 const state=()=>JSON.stringify({parts:S.parts,next:S.next,cur,pend,held});
@@ -503,8 +513,9 @@ const wallEnd=far=>{const p=ptWall.p,n=S.parts[p].walls.length;return{p,c:far?(l
 function askPoint(p,i){const num=numberer(S.parts,lay());ptWall={p,i};entry='';say(placing?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
 let yes=null;
 $('askyes').onclick=()=>{$('ask').close();yes?.()};$('askno').onclick=()=>$('ask').close();$('ask').onclick=e=>{if(e.target==$('ask'))$('ask').close()};$('ask').onclose=()=>setTimeout(()=>yes=null);
+function askFirst(q,go,yesText,noText){$('askq').textContent=q;$('askyes').textContent=yesText;$('askno').textContent=noText;yes=go;$('ask').showModal();$('askno').focus()}
 function askDrop(i){if(S.parts.some(p=>p.from?.p==i))return dropArea(i);const p=S.parts[i],T=lay()[i],n=p.marks?.length;
-  $('askq').textContent=`Delete ${p.cut?'the dividing line':p.name}${T.closed?` (${T.area.toFixed(1)} sq ft)`:''}${n?` and its ${n} label${n>1?'s':''}`:''}?`;yes=()=>dropArea(i);$('ask').showModal();$('askno').focus()}
+  $('askq').textContent=`Delete ${p.cut?'the dividing line':p.name}${T.closed?` (${T.area.toFixed(1)} sq ft)`:''}${n?` and its ${n} label${n>1?'s':''}`:''}?`;yes=()=>dropArea(i);$('askyes').textContent='Delete';$('askno').textContent='Keep it';$('ask').showModal();$('askno').focus()}
 function dropArea(i){
   if(S.parts.some(p=>p.from?.p==i))return say(`Something is attached to ${S.parts[i].name}. Delete that first.`,true);
   snap();const n=S.parts[i].name;S.parts.splice(i,1);focus=null;openParts.clear();S.parts.forEach(p=>{if(p.from&&p.from.p>i)p.from.p--});cur=Math.min(cur>i?cur-1:cur,S.parts.length-1);pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
@@ -607,11 +618,78 @@ function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date
   notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true)}
 function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
-function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Rooms and symbols.':'Walls mode.');local();render()}
+function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Rooms and symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
+/* Checklist: things photos don't show. c: tap choices (one, or several with many), t: a text box, ft: a length box. */
+const LIST=[
+ ['Outside',[
+  {k:'door',n:'Front door elevation',ft:1,s:'Ground to the floor at the door'},
+  {k:'water',n:'Water',c:['Public','Well','Shared well','Spring']},
+  {k:'sewer',n:'Sewer',c:['Public','Septic','Shared septic']},
+  {k:'net',n:'Broadband',c:['Yes','No','Not sure']},
+  {k:'gas',n:'Gas',c:['None','Natural','Propane']},
+  {k:'tank',n:'Oil tank',c:['None seen','Buried','Above ground'],t:'In use? Decommissioned?'},
+  {k:'street',n:'Street',c:['Public','Private','Paved','Gravel'],many:1,t:'Who maintains it?'},
+  {k:'park',n:'Driveway spaces',t:'How many cars'},
+  {k:'solar',n:'Solar panels',c:['None','Owned','Leased']}]],
+ ['Inside',[
+  {k:'ceil',heights:1,n:'Ceiling height'},
+  {k:'heat',n:'Heating',c:['Heat pump','Furnace','Baseboard','Mini-split','Other'],many:1,t:'Fuel, if not electric'},
+  {k:'cool',n:'Cooling',c:['Central','Mini-split','Window units','None'],many:1},
+  {k:'alarm',n:'Smoke and CO detectors',c:['Smoke','CO','None seen'],many:1},
+  {k:'under',n:'Attic and crawl space',c:['Looked in attic','Looked in crawl','No access'],many:1}]],
+ ['Ask the owner',[
+  {k:'kit',n:'Kitchen updates',c:['Not updated','Partly','Fully'],t:'What and what year'},
+  {k:'bath',n:'Bath updates',c:['Not updated','Partly','Fully'],t:'What and what year'},
+  {k:'roof',n:'Roof',c:['Not sure'],t:'Year replaced'},
+  {k:'hvac',n:'HVAC',c:['Not sure'],t:'Year replaced'},
+  {k:'win',n:'Windows',c:['Original','Not sure'],t:'Year replaced'},
+  {k:'other',n:'Other updates',c:['None'],t:'Floors, siding, electrical, plumbing, deck'},
+  {k:'hoa',n:'HOA dues',c:['None','Not sure'],t:'Amount, how often, what it covers'},
+  {k:'occ',n:'Occupied by',c:['Owner','Tenant','Vacant'],t:'Rent, if rented'},
+  {k:'bad',n:'Known problems',c:['None'],t:'Leaks, repairs, anything not working'}]],
+ ['Photos',[
+  {k:'prooms',n:'Every room, laundry and hall',tick:1},
+  {k:'phid',n:'Hidden appliances',tick:1,s:'Like a dishwasher behind a cabinet door'},
+  {k:'pst',n:'Street, both ways',tick:1},
+  {k:'pdam',n:'Close-ups of damage',c:['Done','None to show']}]]];
+let mylist={off:[],own:[]},editing=false,aim=null;try{mylist={...mylist,...JSON.parse(localStorage.getItem('checklist')||'{}')}}catch{}
+const keepList=()=>{try{localStorage.setItem('checklist',JSON.stringify(mylist))}catch{}};
+const levels=()=>{const v=S.parts.filter(p=>!p.cut&&p.walls.length&&(finished(p.name)||/basement/i.test(p.name))).map(p=>p.name);return v.length?[...new Set(v)]:['Level 1']};
+/* Every item to show, with the ceiling height item spelled out for each floor on the sketch. */
+function items(all){return LIST.concat(mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)).flatMap(q=>q.heights&&!all?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1})):[q])]).filter(g=>g[1].length)}
+const got=k=>S.list?.[k]||{},isDone=q=>{const a=got(q.k);return!!(a.c?.length||a.t?.trim())};
+const tally=()=>{const v=items().flatMap(g=>g[1]);return{all:v.length,left:v.filter(q=>!isDone(q))}};
+function listCount(){const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
+function renderList(){
+  listCount();if(mode!='list')return;const box=$('checks');if(box.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
+  if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
+  const t=tally();
+  box.innerHTML=`<h2>${t.left.length?`${t.left.length} of ${t.all} left`:'All done'}</h2>`+items().map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>{const a=got(q.k),k=esc(q.k),c=q.tick?['Done']:q.c||[];
+    return`<div class="it ${isDone(q)?'done':''}" data-it="${k}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b><div class="ans">${c.map(x=>`<button data-c="${esc(x)}" aria-pressed="${!!a.c?.includes(x)}">${esc(x)}</button>`).join('')}${q.ft?`<label><input class="ft" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="${esc(q.n)}, in feet" value="${esc(a.t||'')}">ft</label>`:q.t?`<input class="${/^(Year|How many)/.test(q.t)?'yr':''}" autocomplete="off" maxlength="300" placeholder="${esc(q.t)}" aria-label="${esc(q.n)}: ${esc(q.t)}" value="${esc(a.t||'')}">`:''}</div></div>`}).join('')).join('')+'<p><button class="line" data-edit="1">Change the list</button></p>';
+  if(aim)aimAt(aim)}
+const find=k=>items().flatMap(g=>g[1]).find(q=>q.k==k);
+function setItem(k,f){const l=S.list??={},a=l[k]={...l[k]};f(a);if(!a.c?.length&&!a.t?.trim())delete l[k];save(true)}
+function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e)e.classList.toggle('done',isDone({k}));const t=tally(),h=$('checks').querySelector('h2');if(h)h.textContent=t.left.length?`${t.left.length} of ${t.all} left`:'All done';listCount()}
+function aimAt(k){aim=k;$('checks').querySelectorAll('.it').forEach(e=>e.querySelector('.ft')?.style.setProperty('border-color',e.dataset.it==k?'var(--laser)':''))}
+$('checks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.edit){editing=!editing;renderList();return window.scrollTo(0,0)}
+  if(d.off){const i=mylist.off.indexOf(d.off);i<0?mylist.off.push(d.off):mylist.off.splice(i,1);keepList();return renderList()}
+  if(d.unown){mylist.own=mylist.own.filter(n=>n!=d.unown);keepList();return renderList()}
+  if(d.addown){const n=$('ownname').value.trim();if(!n)return $('ownname').focus();if(!mylist.own.includes(n))mylist.own.push(n);keepList();document.activeElement.blur();return renderList()}
+  const k=b.closest('.it').dataset.it,q=find(k),x=d.c;setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No )/.test(x)?[...h.filter(y=>!/^(None|No )/.test(y)),x]:[x]});
+  b.parentNode.querySelectorAll('[data-c]').forEach(z=>z.setAttribute('aria-pressed',!!got(k).c?.includes(z.dataset.c)));markRow(k)};
+$('checks').oninput=e=>{const w=e.target.closest('.it');if(w?.dataset.it){const k=w.dataset.it;setItem(k,a=>{a.t=e.target.value});markRow(k)}};
+$('checks').addEventListener('focusin',e=>{if(e.target.classList.contains('ft'))aimAt(e.target.closest('.it').dataset.it)});
+$('checks').onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();e.target.id=='ownname'?$('checks').querySelector('[data-addown]').click():e.target.blur()}};
+window.listLaser=feet=>{const q=items().flatMap(g=>g[1]).filter(q=>q.ft);let k=aim&&q.some(x=>x.k==aim)?aim:null;if(!k)return say(`Laser: ${feet.toFixed(2)} ft. Tap a height box first, then shoot.`,true);
+  const v=String(Math.round(feet*10)/10);setItem(k,a=>{a.t=v});if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${find(k).n}: ${v} ft.`);beep(true,true)};
+const listText=()=>{if(!S.list||!Object.keys(S.list).length)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k)),line=(n,a,ft)=>`${n}: ${[(a.c||[]).join(', '),a.t?.trim()&&a.t.trim()+(ft&&/^[\d.]+$/.test(a.t.trim())?' ft':'')].filter(Boolean).join('; ')}`;
+  const left=v.filter(q=>!isDone(q)).map(q=>q.n);return'Checklist\n'+v.filter(isDone).map(q=>line(q.n,got(q.k),q.ft)).concat(Object.keys(S.list).filter(k=>!seen.has(k)).map(k=>line(k.replace(/^ceil:/,'Ceiling height, ').replace(/^own:/,''),S.list[k]))).join('\n')+(left.length?'\nLeft blank: '+left.join(', '):'')};
 function renderNotes(){
   const on=mode=='notes',rm=mode=='rooms',v=mine();document.body.classList.toggle('notes',on);document.body.classList.toggle('rooms',rm);
   $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',mode=='walls');$('tr').setAttribute('aria-pressed',rm);$('rk').hidden=!rm;
-  $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on||rm;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
+  const ls=mode=='list';document.body.classList.toggle('list',ls);$('tl').setAttribute('aria-pressed',ls);$('checks').hidden=!ls;if(ls){$('entry').classList.add('empty');$('entry').textContent=$('msg').textContent}renderList();
+  $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on||rm||ls;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
   $('log').innerHTML=v.length?v.map(([id,n])=>`<li><button data-n="${esc(id)}" class="${id==nsel?'sel':''}"><time>${esc(clock(n.start))}</time>${esc(n.text)}</button>${n.clip?`<button class="play" data-play="${esc(id)}" aria-label="${playing==id?'Stop':'Play'} the recording of this note">${playing==id?'Stop':'Play'}</button>`:''}</li>`).join(''):'<li><p>No notes yet. Say something like “living room, from the front door,” then take the photos.</p></li>';
   if(rm){
     const m=msel&&S.parts[msel.p]?.marks?.[msel.i];$('area').hidden=true;$('entry').classList.add('empty');
@@ -623,7 +701,7 @@ function renderNotes(){
   if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved.';$('area').hidden=true}
   mic();
 }
-function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':mode=='rooms'?'Speak a note':'Speak'}
+function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':mode=='rooms'||mode=='list'?'Speak a note':'Speak'}
 function render(){
   const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
   $('entry').textContent=entry||(sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing?'Pick a corner':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?p.name+', in feet':'First wall, in feet'):T.closed?'Outline closed':'Next wall');
@@ -656,7 +734,7 @@ async function flush(){
   catch{$('saved').textContent='No connection. Saved in this browser; it will try again.';clearTimeout(timer);timer=setTimeout(flush,15000);busy=false;return}
   busy=false;if(dirty.size||dirtyN.size||delN.size)flush();
 }
-function open(s){S=mig(s);cur=0;focus=null;pend=held=null;calm();past=[];future=[];V={z:1,x:0,y:0};nsel=null;$('note').value='';say(any()?'Opened.':'New sketch.');local();listing();render();pull()}
+function open(s){aim=null;S=mig(s);cur=0;focus=null;pend=held=null;calm();past=[];future=[];V={z:1,x:0,y:0};nsel=null;$('note').value='';say(any()?'Opened.':'New sketch.');local();listing();render();pull()}
 
 const DIRS={ul:[-1,1],u:[0,1],ur:[1,1],l:[-1,0],r:[1,0],dl:[-1,-1],d:[0,-1],dr:[1,-1]};
 function heading(k){const[x,y]=DIRS[k];if(!x||!y)return x?(x>0?0:180):(y>0?90:270);const a=Number($('angle')?.value||45);return(x>0?(y>0?a:360-a):(y>0?180-a:180+a))}
@@ -686,7 +764,7 @@ document.addEventListener('keydown',e=>{ // keyboard, or a laser in keyboard mod
   else if(e.key=='Backspace'){e.preventDefault();key('back')}
   else if(e.key.length==1&&(e.key!=' '||entry)&&/[\w.'"\/ ]/.test(e.key)){e.preventDefault();if(entry.length<40)entry+=e.key;render()}
 });
-$('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');$('tr').onclick=()=>{setMode('rooms');if(!lay().some(T=>T.closed))say('Finish an outline in Walls first, then add rooms.',true)};
+$('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');$('tl').onclick=()=>{setMode('list');window.scrollTo(0,0)};$('tr').onclick=()=>{setMode('rooms');if(!lay().some(T=>T.closed))say('Finish an outline in Walls first, then add rooms.',true)};
 let playing=null,player=null;
 function hush(){if(player){player.onended=player.onerror=null;player.pause();URL.revokeObjectURL(player.src);player=null}playing=null;setTimeout(()=>{if(!playing)window.sketchPlaying=false},400)}
 async function play(id){const same=playing==id;hush();if(same)return render();
@@ -699,7 +777,7 @@ let typed=null;$('note').oninput=()=>{typed??=Date.now();if(!$('note').value)typ
 $('note').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('addnote').click()}};
 $('ncancel').onclick=()=>{nsel=null;typed=null;$('note').value='';say('');render()};
 $('ndel').onclick=()=>{dropNote(nsel);nsel=null;$('note').value='';say('Note deleted.');render()};
-$('copynotes').onclick=async()=>{const v=mine().reverse();if(!v.length)return say('No notes to copy yet.',true);try{await navigator.clipboard.writeText((S.name||'Notes')+'\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'));say('Notes copied.')}catch{say('This browser wouldn’t copy them.',true)}};
+$('copynotes').onclick=async()=>{const v=mine().reverse(),l=listText();if(!v.length&&!l)return say('No notes to copy yet.',true);try{await navigator.clipboard.writeText((S.name||'Notes')+'\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n')+(l?'\n\n'+l:''));say('Notes copied.')}catch{say('This browser wouldn’t copy them.',true)}};
 const fingers=new Map();let moved=false,grip=null;const box=$('draw');
 const zoomAt=(f,x,y)=>{const z=Math.min(12,Math.max(.4,V.z*f));f=z/V.z;const cx=x-box.clientWidth/2,cy=y-box.clientHeight/2;V={z,x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f}};
 const spot=e=>{const b=box.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
@@ -804,9 +882,11 @@ $('png').onclick=async()=>{if(!any())return say('No walls to save yet.',true);
   try{const b=await shot();await downloads.save({filename:fileName()+' sketch.png',data:b});say('Picture saved.')}
   catch(e){say(e?.code=='declined'?'Picture not saved.':e?.code=='host_unavailable'?'This app can’t save files. Open the page in Chrome to save it.':'The picture couldn’t be saved here.',e?.code!='declined')}};
 
-$('send').onclick=async()=>{
-  const v=mine().reverse();if(!any()&&!v.length)return say('Nothing to send yet.',true);
-  const t=(any()?summary():S.name||'Notes')+(v.length?'\n\nNotes\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'):'')+'\n\nSketch data\n'+JSON.stringify(S.parts);
+$('send').onclick=()=>{const l=tally().left.map(q=>q.n);if(!l.length||!any())return sendOut();
+  askFirst(!S.list||!Object.keys(S.list).length?'You haven’t started the checklist for this house.':`Still blank on the checklist: ${l.slice(0,6).join(', ')}${l.length>6?`, and ${l.length-6} more`:''}.`,sendOut,'Send anyway','Go back')};
+async function sendOut(){
+  const v=mine().reverse(),l=listText();if(!any()&&!v.length&&!l)return say('Nothing to send yet.',true);
+  const t=(any()?summary():S.name||'Notes')+(v.length?'\n\nNotes\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'):'')+(l?'\n\n'+l:'')+'\n\nSketch data\n'+JSON.stringify(S.parts);
   const files=[new File([t],fileName()+' sketch.txt',{type:'text/plain'})];
   try{if(any())files.push(new File([await shot()],fileName()+' sketch.png',{type:'image/png'}))}catch{}
   if(navigator.canShare?.({files})){try{await navigator.share({files,title:fileName()+' sketch'});say('Handed to the app you picked.');return}catch(e){if(e.name=='AbortError')return say('Not sent.')}}
@@ -814,6 +894,7 @@ $('send').onclick=async()=>{
 };
 let shotBy=false; // the number in the box came from the laser
 window.laserReading=feet=>{
+  if(mode=='list')return window.listLaser(feet);
   if(mode=='rooms')return say(`Laser: ${feet.toFixed(2)} ft. Tap Walls to draw with it.`);
   if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft`,Date.now(),'laser');return render()}
   if(ptWall){entry=fmt(Math.round(feet*100)/100);shotBy=true;say(`Laser: ${entry} ft. Tap Enter to put the point there.`);return render()}
@@ -832,7 +913,7 @@ $('round').onchange=()=>{try{localStorage.setItem('laser-round',$('round').value
 function heard(text){
   const start=began??Date.now();began=null;text=text.trim();if(!text||window.speechSynthesis?.speaking||window.sketchPlaying)return;
   const cmd=text.toLowerCase().replace(/[^a-z ]/g,'').trim();
-  if(/^(start|go to|switch to|back to)( the)? (notes?|walls?)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':'walls');beep(true);return}
+  if(/^(start|go to|switch to|back to)( the)? (notes?|walls?|rooms?|list|checklist)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':/room/.test(cmd)?'rooms':/list/.test(cmd)?'list':'walls');beep(true);return}
   const cw=connectWords(text);
   if(cw){if(mode!='walls')setMode('walls');const ok=splitBetween(cw.a,cw.b,cw.name);render();if(ok&&!cw.name)$('msg').textContent+=' Say “call it garage” to name it.';beep(ok);aloud($('msg').textContent);return}
   const nw=mode=='walls'&&text.match(/^(?:call|name) (?:it|that)(?: the| a| an)? (.+)$/i);
