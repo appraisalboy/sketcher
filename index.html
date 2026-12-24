@@ -58,6 +58,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 .tick{width:26px;height:26px;border:2px solid var(--soft);border-radius:50%;position:relative}.done .tick{background:#176b2c;border-color:#176b2c}.done .tick::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(42deg)}
 .ans{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ans button{background:none;border:2px solid var(--soft);padding:0 14px;height:46px;font-weight:600}.ans button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ans input{background:none;border:2px solid var(--soft);border-radius:8px;height:46px;padding:0 12px;font-size:18px;flex:1 1 12em}.ans input.ft{flex:0 0 6em;font-weight:700}.ans input.yr{flex:0 1 11em}.ans label{display:flex;align-items:center;gap:8px;font-weight:600}
+.sub{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-left:4px solid var(--tape);padding:2px 0 2px 12px}.sub span{flex-basis:100%;font-weight:600;color:var(--soft)}
 .it .x{grid-column:2;justify-self:start;background:none;text-decoration:underline;padding:0;color:var(--soft)}
 .list #stage,.list .status,.list .more{display:none}.list .side{position:sticky;bottom:0;z-index:2}.list .entry{margin:0}
 #ask{border:0;border-radius:14px;padding:22px;max-width:min(92vw,400px);background:var(--paper);color:var(--ink)}#ask::backdrop{background:#000a}#ask p{margin:0 0 18px;font-size:20px;font-weight:600}#ask button{flex:1;height:54px;font-size:18px;font-weight:700}#askyes{background:#b80d1a;color:#fff}
@@ -633,7 +634,7 @@ const LIST=[
   {k:'solar',n:'Solar panels',c:['None','Owned','Leased']}]],
  ['Inside',[
   {k:'ceil',heights:1,n:'Ceiling height'},
-  {k:'heat',n:'Heating',c:['Heat pump','Furnace','Baseboard','Mini-split','Other'],many:1,t:'Fuel, if not electric'},
+  {k:'heat',n:'Heating',c:['Heat pump','Furnace','Baseboard','Mini-split','Other'],many:1,sub:{Furnace:['Natural gas','Propane','Oil','Electric']},t:'Anything else'},
   {k:'cool',n:'Cooling',c:['Central','Mini-split','Window units','None'],many:1},
   {k:'alarm',n:'Smoke and CO detectors',c:['Smoke','CO','None seen'],many:1},
   {k:'under',n:'Attic and crawl space',c:['Looked in attic','Looked in crawl','No access'],many:1}]],
@@ -657,7 +658,7 @@ const keepList=()=>{try{localStorage.setItem('checklist',JSON.stringify(mylist))
 const levels=()=>{const v=S.parts.filter(p=>!p.cut&&p.walls.length&&(finished(p.name)||/basement/i.test(p.name))).map(p=>p.name);return v.length?[...new Set(v)]:['Level 1']};
 /* Every item to show, with the ceiling height item spelled out for each floor on the sketch. */
 function items(all){return LIST.concat(mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)).flatMap(q=>q.heights&&!all?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1})):[q])]).filter(g=>g[1].length)}
-const got=k=>S.list?.[k]||{},isDone=q=>{const a=got(q.k);return!!(a.c?.length||a.t?.trim())};
+const got=k=>S.list?.[k]||{},isDone=q=>{const a=got(q.k);return!!(a.c?.length||a.t?.trim())&&!Object.keys(q.sub||{}).some(x=>a.c?.includes(x)&&!a.f?.[x])};
 const tally=()=>{const v=items().flatMap(g=>g[1]);return{all:v.length,left:v.filter(q=>!isDone(q))}};
 function listCount(){const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
 function renderList(){
@@ -665,25 +666,26 @@ function renderList(){
   if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
   const t=tally();
   box.innerHTML=`<h2>${t.left.length?`${t.left.length} of ${t.all} left`:'All done'}</h2>`+items().map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>{const a=got(q.k),k=esc(q.k),c=q.tick?['Done']:q.c||[];
-    return`<div class="it ${isDone(q)?'done':''}" data-it="${k}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b><div class="ans">${c.map(x=>`<button data-c="${esc(x)}" aria-pressed="${!!a.c?.includes(x)}">${esc(x)}</button>`).join('')}${q.ft?`<label><input class="ft" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="${esc(q.n)}, in feet" value="${esc(a.t||'')}">ft</label>`:q.t?`<input class="${/^(Year|How many)/.test(q.t)?'yr':''}" autocomplete="off" maxlength="300" placeholder="${esc(q.t)}" aria-label="${esc(q.n)}: ${esc(q.t)}" value="${esc(a.t||'')}">`:''}</div></div>`}).join('')).join('')+'<p><button class="line" data-edit="1">Change the list</button></p>';
+    return`<div class="it ${isDone(q)?'done':''}" data-it="${k}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b><div class="ans">${c.map(x=>`<button data-c="${esc(x)}" aria-pressed="${!!a.c?.includes(x)}">${esc(x)}</button>`).join('')}${Object.entries(q.sub||{}).filter(([x])=>a.c?.includes(x)).map(([x,o])=>`<div class="sub" role="group" aria-label="${esc(x)} fuel"><span>${esc(x)} fuel</span>${o.map(y=>`<button data-sub="${esc(x)}" data-v="${esc(y)}" aria-pressed="${a.f?.[x]==y}">${esc(y)}</button>`).join('')}</div>`).join('')}${q.ft?`<label><input class="ft" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="${esc(q.n)}, in feet" value="${esc(a.t||'')}">ft</label>`:q.t?`<input class="${/^(Year|How many)/.test(q.t)?'yr':''}" autocomplete="off" maxlength="300" placeholder="${esc(q.t)}" aria-label="${esc(q.n)}: ${esc(q.t)}" value="${esc(a.t||'')}">`:''}</div></div>`}).join('')).join('')+'<p><button class="line" data-edit="1">Change the list</button></p>';
   if(aim)aimAt(aim)}
 const find=k=>items().flatMap(g=>g[1]).find(q=>q.k==k);
 function setItem(k,f){const l=S.list??={},a=l[k]={...l[k]};f(a);if(!a.c?.length&&!a.t?.trim())delete l[k];save(true)}
-function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e)e.classList.toggle('done',isDone({k}));const t=tally(),h=$('checks').querySelector('h2');if(h)h.textContent=t.left.length?`${t.left.length} of ${t.all} left`:'All done';listCount()}
+function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e)e.classList.toggle('done',isDone(find(k)));const t=tally(),h=$('checks').querySelector('h2');if(h)h.textContent=t.left.length?`${t.left.length} of ${t.all} left`:'All done';listCount()}
 function aimAt(k){aim=k;$('checks').querySelectorAll('.it').forEach(e=>e.querySelector('.ft')?.style.setProperty('border-color',e.dataset.it==k?'var(--laser)':''))}
 $('checks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.edit){editing=!editing;renderList();return window.scrollTo(0,0)}
   if(d.off){const i=mylist.off.indexOf(d.off);i<0?mylist.off.push(d.off):mylist.off.splice(i,1);keepList();return renderList()}
   if(d.unown){mylist.own=mylist.own.filter(n=>n!=d.unown);keepList();return renderList()}
   if(d.addown){const n=$('ownname').value.trim();if(!n)return $('ownname').focus();if(!mylist.own.includes(n))mylist.own.push(n);keepList();document.activeElement.blur();return renderList()}
-  const k=b.closest('.it').dataset.it,q=find(k),x=d.c;setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No )/.test(x)?[...h.filter(y=>!/^(None|No )/.test(y)),x]:[x]});
+  const k=b.closest('.it').dataset.it,q=find(k),x=d.c;if(d.sub){setItem(k,a=>{a.f={...a.f};if(a.f[d.sub]==d.v)delete a.f[d.sub];else a.f[d.sub]=d.v});return renderList()}
+  setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No )/.test(x)?[...h.filter(y=>!/^(None|No )/.test(y)),x]:[x];if(a.f){a.f=Object.fromEntries(Object.entries(a.f).filter(([y])=>a.c.includes(y)));if(!Object.keys(a.f).length)delete a.f}});if(q.sub)return renderList();
   b.parentNode.querySelectorAll('[data-c]').forEach(z=>z.setAttribute('aria-pressed',!!got(k).c?.includes(z.dataset.c)));markRow(k)};
 $('checks').oninput=e=>{const w=e.target.closest('.it');if(w?.dataset.it){const k=w.dataset.it;setItem(k,a=>{a.t=e.target.value});markRow(k)}};
 $('checks').addEventListener('focusin',e=>{if(e.target.classList.contains('ft'))aimAt(e.target.closest('.it').dataset.it)});
 $('checks').onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();e.target.id=='ownname'?$('checks').querySelector('[data-addown]').click():e.target.blur()}};
 window.listLaser=feet=>{const q=items().flatMap(g=>g[1]).filter(q=>q.ft);let k=aim&&q.some(x=>x.k==aim)?aim:null;if(!k)return say(`Laser: ${feet.toFixed(2)} ft. Tap a height box first, then shoot.`,true);
   const v=String(Math.round(feet*10)/10);setItem(k,a=>{a.t=v});if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${find(k).n}: ${v} ft.`);beep(true,true)};
-const listText=()=>{if(!S.list||!Object.keys(S.list).length)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k)),line=(n,a,ft)=>`${n}: ${[(a.c||[]).join(', '),a.t?.trim()&&a.t.trim()+(ft&&/^[\d.]+$/.test(a.t.trim())?' ft':'')].filter(Boolean).join('; ')}`;
+const listText=()=>{if(!S.list||!Object.keys(S.list).length)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k)),line=(n,a,ft)=>`${n}: ${[(a.c||[]).map(x=>a.f?.[x]?`${x} (${a.f[x].toLowerCase()})`:x).join(', '),a.t?.trim()&&a.t.trim()+(ft&&/^[\d.]+$/.test(a.t.trim())?' ft':'')].filter(Boolean).join('; ')}`;
   const left=v.filter(q=>!isDone(q)).map(q=>q.n);return'Checklist\n'+v.filter(isDone).map(q=>line(q.n,got(q.k),q.ft)).concat(Object.keys(S.list).filter(k=>!seen.has(k)).map(k=>line(k.replace(/^ceil:/,'Ceiling height, ').replace(/^own:/,''),S.list[k]))).join('\n')+(left.length?'\nLeft blank: '+left.join(', '):'')};
 function renderNotes(){
   const on=mode=='notes',rm=mode=='rooms',v=mine();document.body.classList.toggle('notes',on);document.body.classList.toggle('rooms',rm);
