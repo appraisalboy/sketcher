@@ -81,7 +81,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div><h2>Walls</h2><p class="note">Tap a wall here or on the sketch to change it. To line up with a corner instead of measuring, tap an arrow with no length, tap it again to go farther, then tap Enter.</p><div id="walls"></div></div>
 <div><label class="check"><input type="checkbox" id="nums" checked>Show corner numbers</label>
 <label class="check"><input type="checkbox" id="aloud" checked>Say split results out loud</label>
-<label class="check"><input type="checkbox" id="headset">Use the headset mic</label><p class="angle" id="hsnote" aria-live="polite">Trial. The first time, it downloads about 90 MB, so do it on Wi-Fi.</p>
+<label class="check"><input type="checkbox" id="headset">Use the headset mic</label><p class="angle" id="hsnote" aria-live="polite">Off. The first time you check this, it downloads about 90 MB, so do it on Wi-Fi.</p>
 </div>
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
@@ -106,18 +106,24 @@ window.claude={use:async n=>{
     r.onend=()=>{if(want)wait=setTimeout(()=>want&&go(),Date.now()-began<400?600:60)};
     try{r.start()}catch{end('upstream_error')}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&want){if(hs)hsEnd('hidden');else{end('hidden');rec?.abort()}}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&want){if(hs&&!cap)end('stopped');else if(hs)hsEnd('hidden');else{end('hidden');rec?.abort()}}});
   /* Headset: Android's dictation only listens to the tablet's mic, so this path does its own. */
   let W=null,ready=null,cap=null,onReady=null;
-  const note=t=>{const e=document.getElementById('hsnote');if(e)e.textContent=t};
+  const note=(t,top,bad)=>{const e=document.getElementById('hsnote');if(e)e.textContent=t;if(top)window.laserSay?.(t,bad)};
+  let stall=null;const moving=()=>{clearTimeout(stall);stall=setTimeout(()=>note('Speech is taking a long time to get ready. Check the Wi-Fi, then close and reopen Sketcher.',true,true),90000)};
+  const tell=t=>{const v=window.speechSynthesis;if(!v||!document.getElementById('aloud')?.checked)return;v.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';v.speak(u)};
   const tidy=t=>{t=t.trim().replace(/^[\s.,…-]+|[\s.,…!?]+$/g,'');if(!/[a-z0-9]/i.test(t))return'';
     if(!document.querySelector('.notes')&&/^(?:(?:and|an?|i|on|un|in)[ -]?(?:do|doo|due|oh|dew)(?: it)?|a?doo)$/i.test(t))return'undo';
     if(/^(?:\w+ )?connect\b/i.test(t))t=t.replace(/\b(points?|corners?|connect) (?:to|too) (?:an|in|and|end)\b/i,'$1 2 and').replace(/ (?:a|ate|hey)(?= (?:to|and|for|as)\b|$)/gi,' 8').replace(/\bvibe\b/gi,'5');
     return t.replace(/^(\w+ )?(street) (?:seen|seeing|seem)\b/i,'$1$2 scene').replace(/^(?:hey|a|ate) (?=(?:feet|foot|point)\b)/i,'8 ')};
-  function engine(){return ready??=new Promise((ok,no)=>{
+  let loaded=false;
+  function engine(){return ready??=new Promise((yes,nope)=>{
+    let awake=null;navigator.wakeLock?.request('screen').then(l=>{if(loaded||!ready)l.release();else awake=l}).catch(()=>{});
+    const over=()=>{clearTimeout(stall);awake?.release().catch(()=>{});awake=null},ok=()=>{loaded=true;over();yes()},no=e=>{over();nope(e)};
+    note('Getting speech ready. Keep this screen on.',true);moving();
     W=new Worker('stt/worker.js',{type:'module'});W.onerror=e=>{no(Error(e.message||'worker'));ready=null};
     W.onmessage=({data:d})=>{
-      if(d.t=='load')note(`Getting speech ready: ${d.mb} of 63 MB. This happens once.`);
+      if(d.t=='load'){if(!loaded){moving();note(d.mb<63?`Getting speech ready: ${d.mb} of 63 MB. Keep this screen on.`:'Download done. Starting it up…',true)}}
       else if(d.t=='ready')ok();
       else if(d.t=='error'){if(cap)hsEnd('upstream_error');no(Error(d.m));ready=null}
       else if(d.t=='hearing'&&want)on.p({text:'listening'});
@@ -126,7 +132,7 @@ window.claude={use:async n=>{
       else if(d.t=='flushed')onReady?.()};
     W.postMessage({t:'load'})})}
   async function hsStart(){
-    const md=navigator.mediaDevices;let s=await md.getUserMedia({audio:true});
+    const md=navigator.mediaDevices;note('Looking for the headset…',true);let s=await md.getUserMedia({audio:true});
     const d=(await md.enumerateDevices()).filter(x=>x.kind=='audioinput'),b=d.find(x=>/bluetooth/i.test(x.label))||d.find(x=>/wired|usb|headset(?! ear)/i.test(x.label));
     s.getTracks().forEach(t=>t.stop());
     if(!b)throw Object.assign(Error('no headset'),{name:'NoHeadset'});
@@ -138,13 +144,14 @@ window.claude={use:async n=>{
     cap={s,c,n,name:b.label};let muted=false;W.postMessage({t:'reset'});
     n.port.onmessage=({data})=>{if(!want)return;if(window.speechSynthesis?.speaking){if(!muted){muted=true;W.postMessage({t:'reset'})}return}muted=false;W.postMessage({t:'audio',b:data},[data.buffer])};
     s.getTracks()[0].onended=()=>{if(want){hsEnd('upstream_error');note('The headset disconnected. Reconnect it, then tap Speak.')}};
-    note('Using '+b.label+'.');on.s({state:'listening'})}
+    on.s({state:'listening'});note('Listening through '+b.label+'.',true);tell('Headset ready.')}
   function hsClose(){if(!cap)return;cap.s.getTracks().forEach(t=>{t.onended=null;t.stop()});cap.c.close().catch(()=>{});cap=null}
   function hsEnd(reason){hsClose();end(reason)}
   const useHeadset=()=>{try{return localStorage.getItem('sketch-headset')=='true'}catch{return false}};
   let hs=false;
+  window.headsetPrep=()=>engine().then(()=>{if(!want)note('Headset speech is ready. Connect the headset and tap Speak.',true)},e=>note('Speech couldn’t get ready: '+e.message,true,true));
   return{start:()=>new Promise(ok=>{if(want)return ok();hs=useHeadset();if(hs){want=true;on.s({state:'starting'});
-      return hsStart().then(ok,e=>{hsClose();end(e.name=='NotAllowedError'?'not_granted':'upstream_error');note(e.name=='NoHeadset'?'No headset found. Connect it to this tablet and tap Speak again, or uncheck this box.':e.name=='NotAllowedError'?'The microphone is blocked for this page.':'The headset option couldn’t start: '+e.message);ok()})}
+      return hsStart().then(ok,e=>{hsClose();end(e.name=='NotAllowedError'?'not_granted':'upstream_error');note(e.name=='NoHeadset'?'No headset found. Connect it to this tablet and tap Speak again, or uncheck this box.':e.name=='NotAllowedError'?'The microphone is blocked for this page.':'The headset option couldn’t start: '+e.message,true,true);ok()})}
     if(want)return ok();want=true;fails=0;on.s({state:'starting'});go(ok)}),
     stop:async()=>{if(want&&hs){hsClose();on.s({state:'finishing'});if(W&&ready){await Promise.race([new Promise(r=>{onReady=r;W.postMessage({t:'flush'})}),new Promise(r=>setTimeout(r,6000))])}end('stopped')}else if(want){end('stopped');rec?.stop()}},onFinal:f=>on.f=f,onPartial:f=>on.p=f,onState:f=>on.s=f};
 }};
@@ -638,8 +645,8 @@ $('del').onclick=()=>{snap();const p=P(),i=sel,hs=lay()[cur].hs,w=p.walls.splice
 $('nums').onchange=draw;
 try{$('aloud').checked=JSON.parse(localStorage.getItem('sketch-aloud')??'true')}catch{}
 $('aloud').onchange=()=>{try{localStorage.setItem('sketch-aloud',$('aloud').checked)}catch{}};
-try{$('headset').checked=localStorage.getItem('sketch-headset')=='true'}catch{}
-$('headset').onchange=()=>{try{localStorage.setItem('sketch-headset',$('headset').checked)}catch{}if(live)dict?.stop();say($('headset').checked?'Tap Speak to use the headset.':'Back to the tablet’s mic.')};
+try{$('headset').checked=localStorage.getItem('sketch-headset')=='true';if($('headset').checked)$('hsnote').textContent='On. Tap Speak to start it.'}catch{}
+$('headset').onchange=()=>{try{localStorage.setItem('sketch-headset',$('headset').checked)}catch{}if(live)dict?.stop();if($('headset').checked)window.headsetPrep?.();else say('Back to the tablet’s mic.')};
 $('name').oninput=e=>{S.name=e.target.value.slice(0,120);save()};
 $('new').onclick=()=>open(fresh());
 $('list').onchange=e=>{if(all[e.target.value])open(all[e.target.value])};
