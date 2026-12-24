@@ -410,7 +410,8 @@ function run(ops){ // all or nothing
 }
 function lengthOnly(){const r=parse(entry);if(r.error!==undefined||r.ops.length!=1||!r.ops[0].len){say(r.error||'Couldn’t read that length.',true);return null}return r.ops[0].len}
 function submit(typedKey){ // Enter
-  if(ptWall){const w=S.parts[ptWall.p].walls[ptWall.i],l=lengthOnly();
+  if(ptWall){const w=S.parts[ptWall.p].walls[ptWall.i],zero=/^0*\.?0*$/.test(entry.trim()),l=zero?0:lengthOnly();
+    if(l!==null&&(l<.05||Math.abs(l-w.len)<=.05)){const at=wallEnd(l>=.05);if(placing)return addArea(placing,at,cutting);say(`That’s corner ${numberer(S.parts,lay())(at.p,at.c)}, which is already there.`,true);return render()}
     if(l&&l<w.len-.05){const at={p:ptWall.p,c:ptWall.i+1},nm=placing,c=cutting;addPoint(ptWall.p,ptWall.i,l);if(nm){addArea(nm,at,c,true);return}calm();say(`Point added at corner ${numberer(S.parts,lay())(at.p,at.c)}.`);save()}
     else if(l)say(`That wall is only ${fmt(w.len)} ft long.`,true);
     return render()}
@@ -431,6 +432,7 @@ function submit(typedKey){ // Enter
   if(run(ops))entry='';render();
 }
 function arrow(h){
+  if(ptWall&&placing){if(entry.trim()){submit();if(ptWall)return}else addArea(placing,wallEnd(false),cutting)}
   if(sel>=0){
     const p=P(),T=lay()[cur],i=sel,d=norm(h-T.hs[i]);snap();
     if(i)p.walls[i].turn=norm(p.walls[i].turn+d);else p.first=h;
@@ -451,7 +453,8 @@ function arrow(h){
 function pick(p,i){calm();cur=p;sel=i;pend=held=null;const num=numberer(S.parts,lay());say(`Changing corner ${num(p,i)} to ${num(p,i+1)}.`);render()}
 function addArea(name,from,cut,kept){if(!kept)snap();S.parts.push({name:name.slice(0,40),from,first:0,walls:[],...(cut&&{cut:true})});cur=S.parts.length-1;pend=held=null;calm();
   say(cut?`Dividing line starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Tap the corner it runs to, or use the arrows.`:from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow.`:`${name}. Enter a length and an arrow.`);save(true);render()}
-function askPoint(p,i){const num=numberer(S.parts,lay());ptWall={p,i};entry='';say(`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
+const wallEnd=far=>{const p=ptWall.p,n=S.parts[p].walls.length;return{p,c:far?(lay()[p].closed?(ptWall.i+1)%n:ptWall.i+1):ptWall.i}};
+function askPoint(p,i){const num=numberer(S.parts,lay());ptWall={p,i};entry='';say(placing?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
 function dropArea(i){
   if(S.parts.some(p=>p.from?.p==i))return say(`Something is attached to ${S.parts[i].name}. Delete that first.`,true);
   snap();const n=S.parts[i].name;S.parts.splice(i,1);S.parts.forEach(p=>{if(p.from&&p.from.p>i)p.from.p--});cur=Math.min(cur>i?cur-1:cur,S.parts.length-1);pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
@@ -465,7 +468,7 @@ function picture(W,H,o){
   const marks=o.live&&ghost&&!entry?pops(pend):[];
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M)/Math.max(y1-y0,8)),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
-  const X=x=>W/2+(x-mx)*k+vx,Y=y=>H/2-(y-my)*k+vy,f=v=>v.toFixed(1),F=o.font||18;let s='',labels='',hits='';
+  const X=x=>W/2+(x-mx)*k+vx,Y=y=>H/2-(y-my)*k+vy,f=v=>v.toFixed(1),F=o.font||18;let s='',labels='',hits='',tips='',spots='';
   if(o.live){const g=5*k;for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
   const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
   if(o.live&&none&&!ghost){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
@@ -493,14 +496,14 @@ function picture(W,H,o){
       let ux=(Math.sin(hin*rad)+Math.sin(ho*rad))*out,uy=-(Math.cos(hin*rad)+Math.cos(ho*rad))*out;const w=Math.hypot(ux,uy)||1;ux/=w;uy/=w;
       const hot=o.live&&(placing||ending&&pi!=cur),sm=tight&&!hot,g=sm?17:24,x=X(q.x)+ux*g,y=Y(q.y)-uy*g;
       labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="${hot?17:sm?10:13}" fill="${hot?c.laser:c.num}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="${hot?19:sm?13:16}" font-weight="700" text-anchor="middle" dominant-baseline="central">${id}</text>`;
-      if(hot)hits+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`;
+      if(hot){tips+=`<circle class="tip" data-p="${pi}" data-c="${i}" cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="24" fill="transparent"/>`;spots+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`}
     }
   });
   marks.forEach((m,i)=>{const e=A.p[an],x=X(e.x+m.t*Math.cos(pend*rad)),y=Y(e.y+m.t*Math.sin(pend*rad)),on=i==popIx;
     if(on&&m.off>.05)s+=`<path d="M${f(x)} ${f(y)}L${f(X(m.q.x))} ${f(Y(m.q.y))}" stroke="${c.laser}" stroke-width="1.5" stroke-dasharray="2 6"/>`;
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${on?9:6}" fill="${on?c.laser:c.paper}" stroke="${c.laser}" stroke-width="2.5"/>`});
   if(ghost){const e=A.p[an];s+=`<path d="M${f(X(e.x))} ${f(Y(e.y))}L${f(X(ghost.x))} ${f(Y(ghost.y))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="4 9" stroke-linecap="round"/>`;if(ghost.l)labels+=txt(X((e.x+ghost.x)/2),Y((e.y+ghost.y)/2),fmt(ghost.l)+"'",c.laser,F)}
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}</svg>`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}${tips}${spots}</svg>`;
 }
 const C={paper:'var(--paper)',grid:'var(--grid)',ink:'var(--ink)',soft:'var(--soft)',laser:'var(--laser)',fill:'color-mix(in srgb,var(--tape) 22%,transparent)',num:'var(--ink)',numt:'var(--paper)'};
 const draw=()=>{const b=$('stage');if(b.clientWidth)$('draw').innerHTML=picture(b.clientWidth,b.clientHeight,{live:true,nums:$('nums').checked,c:C})};
