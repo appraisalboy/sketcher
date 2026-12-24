@@ -17,7 +17,7 @@ async function finish(){
   if(v<4)return postMessage({t:'quiet',v}); // under about 0.13 s of voice is a bump, not a word
   const w=new Float32Array((s.length+6)*N);s.forEach((b,i)=>w.set(b,i*N));
   const r=await asr(w,{max_new_tokens:Math.ceil(w.length/16000*7)+5});
-  postMessage({t:'text',text:r.text,ms:Math.round(performance.now()-at),sec:w.length/16000})}
+  postMessage({t:'text',text:r.text,ms:Math.round(performance.now()-at),sec:w.length/16000,v,pcm:w},[w.buffer])}
 async function piece(b){
   const o=await vad({input:new Tensor('float32',b,[1,N]),sr,state});state=o.stateN;const p=o.output.data[0];
   if(!seg){ring.push(b);if(ring.length>PRE)ring.shift();if(p>.4){seg=ring;ring=[];hush=0;voiced=1;postMessage({t:'hearing'})}return}

@@ -20,7 +20,7 @@ header{display:flex;gap:8px;align-items:center;padding-block:6px}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #name{flex:1;font-size:20px;font-weight:700;border:0;border-bottom:2px solid var(--grid);background:none;height:44px;border-radius:0}
 .tabs{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.tabs button{border-radius:0;background:none;padding:0 14px;font-weight:700}.tabs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
-#log{position:absolute;inset:0;overflow-y:auto;margin:0;padding:4px 16px;list-style:none;background:var(--paper)}#log button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);padding:10px 0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}#log time{display:block;font-size:15px;color:var(--soft)}#log .sel{background:var(--grid)}#log p{font-size:19px;color:var(--soft);max-width:34ch}
+#log{position:absolute;inset:0;overflow-y:auto;margin:0;padding:4px 16px;list-style:none;background:var(--paper)}#log button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);padding:10px 0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}#log li{display:flex;align-items:center;border-bottom:1px solid var(--grid)}#log li button{border-bottom:0}#log li .play{flex:none;width:76px;height:52px;padding:0;margin-left:8px;text-align:center;font-weight:700;font-size:17px;color:var(--on);border:2px solid var(--on);border-radius:8px}#log time{display:block;font-size:15px;color:var(--soft)}#log .sel{background:var(--grid)}#log p{font-size:19px;color:var(--soft);max-width:34ch}
 #note{flex:1;height:52px;border:0;border-radius:8px;padding:0 14px;font-size:19px;background:#fffdf2;color:var(--on)}
 .notes .entry{flex-wrap:wrap}.notes #mic{order:-1;flex:1 0 100%;height:84px;font-size:26px}.solid{background:var(--on)!important;color:#fff;border-color:var(--on)!important}
 .line{background:none;border:2px solid var(--ink);padding:0 14px;font-weight:600}
@@ -87,10 +87,18 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="remove">Delete sketch</button><button class="line" id="new">New sketch</button></div><p id="saved"></p></div>
 <div><h2>Using the laser</h2><p>Turn the laser on and press its right arrow (+) to turn on its Bluetooth. Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
-<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p class="note" id="voicenote"></p></div>
+<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
 <script>
+/* Recordings of spoken notes, kept on this device only. */
+window.clips=(()=>{
+  let d=null;const db=()=>d??=new Promise((ok,no)=>{const q=indexedDB.open('sketch-clips',1);q.onupgradeneeded=()=>q.result.createObjectStore('clips');q.onsuccess=()=>ok(q.result);q.onerror=()=>{d=null;no(q.error)}});
+  const run=async(m,f)=>{const t=(await db()).transaction('clips',m),q=f(t.objectStore('clips'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+  const wav=x=>{let top=.05;for(const v of x)top=Math.max(top,Math.abs(v));const g=.9/top,b=new DataView(new ArrayBuffer(44+x.length*2)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+    s(0,'RIFF');b.setUint32(4,36+x.length*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,x.length*2,true);
+    x.forEach((v,i)=>b.setInt16(44+i*2,v*g*32767,true));return new Blob([b.buffer],{type:'audio/wav'})};
+  return{put:(id,x)=>run('readwrite',o=>o.put(wav(x),id)),get:id=>run('readonly',o=>o.get(id)),drop:id=>run('readwrite',o=>o.delete(id)).catch(()=>{})}})();
 /* Stand-ins, so the same sketcher runs outside claude.ai: Chrome's speech recognition and ordinary downloads. */
 window.sketchAloud=true;
 window.claude={use:async n=>{
@@ -128,7 +136,7 @@ window.claude={use:async n=>{
       else if(d.t=='error'){if(cap)hsEnd('upstream_error');no(Error(d.m));ready=null}
       else if(d.t=='hearing'&&want)on.p({text:'listening'});
       else if(d.t=='quiet')on.p({text:''});
-      else if(d.t=='text'){on.p({text:''});const t=tidy(d.text);(window.sttAll??=[]).push(d.text);note(`Using ${cap?.name||'the headset'}. Last phrase took ${(d.ms/1000).toFixed(1)} s to work out.`);if(t)on.f({text:t});else on.p({text:'didn’t catch that, say it again'})}
+      else if(d.t=='text'){on.p({text:''});const t=tidy(d.text);(window.sttAll??=[]).push(d.text);note(`Using ${cap?.name||'the headset'}. Last phrase took ${(d.ms/1000).toFixed(1)} s to work out.`);window.sketchClip=d.pcm;if(t)on.f({text:t});else if(d.v>=12&&document.querySelector('.notes'))on.f({text:'(couldn’t make this out)'});else on.p({text:'didn’t catch that, say it again'});window.sketchClip=null}
       else if(d.t=='flushed')onReady?.()};
     W.postMessage({t:'load'})})}
   async function hsStart(){
@@ -142,7 +150,7 @@ window.claude={use:async n=>{
     const c=new AudioContext({sampleRate:16000});await c.audioWorklet.addModule('stt/tap.js');await c.resume();
     const n=new AudioWorkletNode(c,'tap'),z=c.createGain();z.gain.value=0;c.createMediaStreamSource(s).connect(n);n.connect(z).connect(c.destination);
     cap={s,c,n,name:b.label};let muted=false;W.postMessage({t:'reset'});
-    n.port.onmessage=({data})=>{if(!want)return;if(window.speechSynthesis?.speaking){if(!muted){muted=true;W.postMessage({t:'reset'})}return}muted=false;W.postMessage({t:'audio',b:data},[data.buffer])};
+    n.port.onmessage=({data})=>{if(!want)return;if(window.speechSynthesis?.speaking||window.sketchPlaying){if(!muted){muted=true;W.postMessage({t:'reset'})}return}muted=false;W.postMessage({t:'audio',b:data},[data.buffer])};
     s.getTracks()[0].onended=()=>{if(want){hsEnd('upstream_error');note('The headset disconnected. Reconnect it, then tap Speak.')}};
     on.s({state:'listening'});note('Listening through '+b.label+'.',true);tell('Headset ready.')}
   function hsClose(){if(!cap)return;cap.s.getTracks().forEach(t=>{t.onended=null;t.stop()});cap.c.close().catch(()=>{});cap=null}
@@ -517,15 +525,15 @@ const mine=()=>Object.entries(notes).filter(([,n])=>n.sketch==S.id).sort((a,b)=>
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
 function stamp(d){const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
 function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date.now(),id='n'+end.toString(36)+Math.random().toString(36).slice(2,6);
-  notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};dirtyN.add(id);say('Note saved.');beep(true);save(true)}
-function dropNote(id){delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
+  notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true)}
+function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
 function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':'Walls mode.');local();render()}
 function renderNotes(){
   const on=mode=='notes',v=mine();document.body.classList.toggle('notes',on);
   $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',!on);
   $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
-  $('log').innerHTML=v.length?v.map(([id,n])=>`<li><button data-n="${esc(id)}" class="${id==nsel?'sel':''}"><time>${esc(clock(n.start))}</time>${esc(n.text)}</button></li>`).join(''):'<li><p>No notes yet. Say something like “living room, from the front door,” then take the photos.</p></li>';
+  $('log').innerHTML=v.length?v.map(([id,n])=>`<li><button data-n="${esc(id)}" class="${id==nsel?'sel':''}"><time>${esc(clock(n.start))}</time>${esc(n.text)}</button>${n.clip?`<button class="play" data-play="${esc(id)}" aria-label="${playing==id?'Stop':'Play'} the recording of this note">${playing==id?'Stop':'Play'}</button>`:''}</li>`).join(''):'<li><p>No notes yet. Say something like “living room, from the front door,” then take the photos.</p></li>';
   if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved.';$('area').hidden=true}
   mic();
 }
@@ -591,7 +599,13 @@ document.addEventListener('keydown',e=>{ // keyboard, or a laser in keyboard mod
   else if(e.key.length==1&&(e.key!=' '||entry)&&/[\w.'"\/ ]/.test(e.key)){e.preventDefault();if(entry.length<40)entry+=e.key;render()}
 });
 $('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');
-$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;nsel=b.dataset.n;$('note').value=notes[nsel].text;say('Changing this note. Its time stays the same.');render()};
+let playing=null,player=null;
+function hush(){if(player){player.onended=player.onerror=null;player.pause();URL.revokeObjectURL(player.src);player=null}playing=null;setTimeout(()=>{if(!playing)window.sketchPlaying=false},400)}
+async function play(id){const same=playing==id;hush();if(same)return render();
+  try{const b=await clips.get(id);if(!b)return say('That recording isn’t on this device.',true);
+    window.sketchPlaying=true;playing=id;player=new Audio(URL.createObjectURL(b));player.onended=player.onerror=()=>{hush();render()};await player.play()}catch{hush();say('Couldn’t play that recording.',true)}
+  render()}
+$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.play)return void play(b.dataset.play);nsel=b.dataset.n;$('note').value=notes[nsel].text;say('Changing this note. Its time stays the same.');render()};
 $('addnote').onclick=()=>{const t=$('note').value.trim();if(!t)return say('Type a note first.',true);if(nsel){notes[nsel]={...notes[nsel],text:t};dirtyN.add(nsel);nsel=null;say('Note changed.');save(true)}else addNote(t,typed||Date.now(),'typed');$('note').value='';typed=null;render()};
 let typed=null;$('note').oninput=()=>{typed??=Date.now();if(!$('note').value)typed=null};
 $('note').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('addnote').click()}};
@@ -651,7 +665,7 @@ $('name').oninput=e=>{S.name=e.target.value.slice(0,120);save()};
 $('new').onclick=()=>open(fresh());
 $('list').onchange=e=>{if(all[e.target.value])open(all[e.target.value])};
 $('remove').onclick=async()=>{const b=$('remove');if(!armed){armed=true;b.textContent='Tap again to delete';setTimeout(()=>{armed=false;b.textContent='Delete sketch'},4000);return}
-  armed=false;b.textContent='Delete sketch';const id=S.id;for(const[n]of mine()){delete notes[n];dirtyN.delete(n);delN.add(n)}delete all[id];dirty.delete(id);const v=Object.values(all).sort((a,b)=>b.updated-a.updated);open(v[0]||fresh());
+  armed=false;b.textContent='Delete sketch';const id=S.id;for(const[n,x]of mine()){if(x.clip)clips.drop(n);delete notes[n];dirtyN.delete(n);delN.add(n)}delete all[id];dirty.delete(id);const v=Object.values(all).sort((a,b)=>b.updated-a.updated);open(v[0]||fresh());
   try{if(db)await db.doc('sketches/'+id).delete();flush();$('saved').textContent='Sketch deleted.'}catch{$('saved').textContent='Couldn’t delete it from your account. Try again when you’re online.'}};
 function summary(){const L=lay(),num=numberer(S.parts,L);
   return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}${w.calc?' (lined up on the sketch, not measured)':''}`).join('\n')+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
@@ -692,7 +706,7 @@ window.laserSay=(m,b)=>say(m,b);
 try{$('round').value=localStorage.getItem('laser-round')||'0.1'}catch{}
 $('round').onchange=()=>{try{localStorage.setItem('laser-round',$('round').value)}catch{}};
 function heard(text){
-  const start=began??Date.now();began=null;text=text.trim();if(!text||window.speechSynthesis?.speaking)return;
+  const start=began??Date.now();began=null;text=text.trim();if(!text||window.speechSynthesis?.speaking||window.sketchPlaying)return;
   const cmd=text.toLowerCase().replace(/[^a-z ]/g,'').trim();
   if(/^(start|go to|switch to|back to)( the)? (notes?|walls?)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':'walls');beep(true);return}
   const cw=connectWords(text);
