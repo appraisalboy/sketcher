@@ -1,0 +1,612 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ffcf1a"><meta name="robots" content="noindex">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>House wall sketcher</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fff,#15181b);--grid:light-dark(#d5e3ea,#28323a);--ink:light-dark(#14171a,#f3f3ee);--soft:light-dark(#4d565e,#b4bcc2);--laser:light-dark(#d3101f,#ff5a5f);--tape:#ffcf1a;--key:#fff6cf;--on:#17150a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:500 17px/1.4 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--laser);outline-offset:2px}
+.app{display:flex;flex-direction:column}
+header,.status,.more{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;gap:8px;align-items:center;padding-block:6px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#name{flex:1;font-size:20px;font-weight:700;border:0;border-bottom:2px solid var(--grid);background:none;height:44px;border-radius:0}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.tabs button{border-radius:0;background:none;padding:0 14px;font-weight:700}.tabs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#log{position:absolute;inset:0;overflow-y:auto;margin:0;padding:4px 16px;list-style:none;background:var(--paper)}#log button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);padding:10px 0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}#log time{display:block;font-size:15px;color:var(--soft)}#log .sel{background:var(--grid)}#log p{font-size:19px;color:var(--soft);max-width:34ch}
+#note{flex:1;height:52px;border:0;border-radius:8px;padding:0 14px;font-size:19px;background:#fffdf2;color:var(--on)}
+.notes .entry{flex-wrap:wrap}.notes #mic{order:-1;flex:1 0 100%;height:84px;font-size:26px}.solid{background:var(--on)!important;color:#fff;border-color:var(--on)!important}
+.line{background:none;border:2px solid var(--ink);padding:0 14px;font-weight:600}
+#stage{flex:none;height:clamp(260px,calc(100svh - 500px),900px);position:relative;overflow:hidden}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#draw{touch-action:none;position:absolute;inset:0}#stage .hit,#stage .spot{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips button,.chips input{background:#fff;color:var(--on);border:2px solid var(--on);padding:0 14px;height:46px;border-radius:8px;font-weight:600}.chips input{width:10em}
+.part{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:14px 0 2px}.part h3{margin:0;font-size:19px}.part span{display:flex;gap:8px;align-items:center}.dirn{display:inline-block;font-size:22px;line-height:1}
+#area{font-size:22px;font-weight:700;text-align:right;line-height:1.15;flex:none;max-width:38%}
+.status{padding-block:6px;min-height:84px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+#msg{font-weight:700}#msg.bad{color:var(--laser)}#hint{color:var(--soft);font-size:16px;line-height:1.25}
+.pad{background:var(--tape);color:var(--on);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.entry{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+#entry{flex:1;height:52px;background:#fffdf2;border-radius:8px;padding:0 14px;font-size:30px;font-weight:700;line-height:52px;white-space:nowrap;overflow:hidden}
+#entry.empty{font-size:17px;font-weight:500;color:#5d5635}
+#mic{padding:0 16px;height:52px;background:var(--on);color:var(--tape);font-weight:700}
+#laser{padding:0 14px;height:52px;background:#fff;color:var(--on);border:2px solid var(--on);font-weight:700}#laser.on{background:#176b2c;color:#fff;border-color:#176b2c}.notes #laser{order:2}
+#mic.live{background:#b80d1a;color:#fff}
+.keys{display:grid;grid-template-columns:repeat(3,1fr) repeat(3,1fr) 1.25fr;gap:6px}.keys>:nth-child(7n+4){margin-left:5px}.keys>:nth-child(7n){margin-left:5px}
+.keys button,.keys select{height:50px;width:auto;font-size:24px;font-weight:700;background:var(--key);color:var(--on);padding:0;border:0;border-radius:8px;text-align:center}.keys select{font-size:18px;text-align-last:center;color-scheme:light;appearance:none}.keys .side{font-size:17px}.keys svg{width:26px;height:26px;display:block;margin:auto;fill:currentColor}
+.keys .go{background:var(--on);color:#fff;font-size:20px}
+.keys .go{grid-column:span 3}.keys .dir{background:#fff}.keys .dir.on{background:#b80d1a;color:#fff}
+.angle{display:flex;align-items:center;gap:8px;font-weight:600}
+.angle select{height:44px;border:2px solid var(--on);border-radius:8px;background:#fff;color:var(--on);padding:0 8px;color-scheme:light}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:8px}
+.row .plain{background:none;text-decoration:underline;font-weight:600;padding:0 6px;color:var(--on)}
+.more{padding-block:20px 40px;display:grid;gap:22px}
+h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+#walls ol{list-style:none;margin:0;padding:0}
+#walls li button{width:100%;display:grid;grid-template-columns:5em 1fr auto;gap:10px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);align-items:center;min-height:48px}
+#walls b{font-size:20px}#walls .sel{background:var(--grid)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts select{height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);padding:0 8px;max-width:100%}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:24px;height:24px;accent-color:var(--laser)}
+#saved,.note{color:var(--soft);font-size:15px;margin:0}
+.more p{margin:4px 0;max-width:62ch}
+@media(min-width:820px){
+ .wrap{display:grid;grid-template-columns:1fr 440px;height:100%}
+ .app{display:contents}
+ header{grid-column:1;grid-row:1}.wrap{grid-template-rows:auto 1fr auto}
+ #stage{grid-column:1;grid-row:2;height:auto}.keys button,.keys select{height:58px}.status{grid-column:1;grid-row:3}
+ .side{grid-column:2;grid-row:1/4;overflow-y:auto}
+}
+</style>
+</head><body>
+<div class="wrap"><div class="app">
+<header><h1>House wall sketcher</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<div id="stage"><div id="draw"></div><ol id="log" hidden></ol></div>
+<div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
+<div class="side"><section class="pad" aria-label="Enter walls">
+<div class="entry"><div id="entry" class="empty"></div><input id="note" hidden aria-label="Type a note" placeholder="Or type a note" autocomplete="off" maxlength="2000"><button id="laser">Laser</button><button id="mic" hidden>Speak</button></div>
+<div id="wk"><div class="keys" id="keys"></div>
+<div class="row" id="acts1"><button class="line solid" id="add">Add area</button><span><button class="plain" id="close" hidden>Close it</button><button class="plain" id="del" hidden>Delete wall</button><button class="plain" id="cancel" hidden>Cancel</button></span></div>
+<div class="chips" id="chips" hidden></div></div>
+<div id="nk" class="row" hidden><button class="line solid" id="addnote">Add note</button><span><button class="plain" id="ndel" hidden>Delete note</button><button class="plain" id="ncancel" hidden>Cancel</button></span></div>
+</section>
+<section class="more">
+<div><h2>Walls</h2><p class="note">Tap a wall here or on the sketch to change it.</p><div id="walls"></div></div>
+<div><label class="check"><input type="checkbox" id="nums" checked>Show corner numbers</label>
+</div>
+<div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
+<div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
+<div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="remove">Delete sketch</button><button class="line" id="new">New sketch</button></div><p id="saved"></p></div>
+<div><h2>Using the laser</h2><p>Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
+<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Undo” and “redo.” Say them by themselves.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p class="note" id="voicenote"></p></div>
+</section></div>
+</div></div>
+<script>
+/* Stand-ins, so the same sketcher runs outside claude.ai: Chrome's speech recognition and ordinary downloads. */
+window.claude={use:async n=>{
+  if(n=='downloads')return{save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),20000)}};
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(n!='dictation'||!R)return null;
+  const on={f(){},p(){},s(){}},phone=/Android/.test(navigator.userAgent);let rec=null,want=false,fails=0,began=0,wait=null;
+  const end=reason=>{want=false;clearTimeout(wait);on.p({text:''});on.s({state:'idle',reason})};
+  function go(ok){
+    const r=rec=new R();r.lang='en-US';r.interimResults=true;r.continuous=!phone;let done=-1;began=Date.now();
+    r.onstart=()=>{ok?.();on.s({state:'listening'})};
+    r.onresult=e=>{fails=0;let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){if(i>done){done=i;on.p({text:''});if(t.trim())on.f({text:t})}}else live+=t}if(live)on.p({text:live})};
+    r.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))end('not_granted');else if(!/no-speech|aborted/.test(e.error)&&++fails>3)end('upstream_error')};
+    r.onend=()=>{if(want)wait=setTimeout(()=>want&&go(),Date.now()-began<400?600:60)};
+    try{r.start()}catch{end('upstream_error')}
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&want){end('hidden');rec?.abort()}});
+  return{start:()=>new Promise(ok=>{if(want)return ok();want=true;fails=0;on.s({state:'starting'});go(ok)}),
+    stop:async()=>{if(want){end('stopped');rec?.stop()}},onFinal:f=>on.f=f,onPartial:f=>on.p=f,onState:f=>on.s=f};
+}};
+navigator.storage?.persist?.();
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script id="logic">
+const SMALL={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19},TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const FILL=new Set('and then turn go for a the is wall it its uh um okay ok now front back side long of this that facing street was by from we have next another degree house at i across deck porch patio garage steps edge start going'.split(' '));
+const bad=m=>({error:m});
+function tokens(s){
+  s=s.toLowerCase().replace(/[’′]/g,"'").replace(/[”″]/g,'"').replace(/it's/g,'its').replace(/(\d),(\d{3})/g,'$1$2').replace(/°/g,' degrees ').replace(/(\d)-(?=[a-z])/g,'$1 ').replace(/([a-z])-(?=[a-z])/g,'$1 ').replace(/"/g,' inches ').replace(/'/g,' feet ').replace(/(\d)([a-z])/g,'$1 $2').replace(/[,;:!?]/g,' ').replace(/\.(?!\d)/g,' ');
+  const w=s.split(/\s+/).filter(Boolean),out=[];
+  for(let i=0;i<w.length;i++){
+    let x=w[i],n=null;
+    if(/^\d+\/\d+$/.test(x)){const[a,b]=x.split('/').map(Number);out.push({frac:a/b});continue}
+    if(/^\d*\.?\d+$/.test(x)){ if(x[0]=='.'){out.push({junk:x});continue} n=x }
+    else if(x in SMALL||x in TENS){
+      let v=x in SMALL?SMALL[x]:TENS[x];
+      if(x in TENS&&SMALL[w[i+1]]>0&&SMALL[w[i+1]]<10)v+=SMALL[w[++i]];
+      if(w[i+1]=='hundred'){v*=100;i++;if(w[i+1]=='and')i++;if(w[i+1] in TENS){v+=TENS[w[++i]];if(SMALL[w[i+1]]>0&&SMALL[w[i+1]]<10)v+=SMALL[w[++i]]}else if(w[i+1] in SMALL)v+=SMALL[w[++i]]}
+      n=String(v);
+    }
+    if(n!==null){
+      if(w[i+1]=='point'){let d='';i++;while(w[i+1]!==undefined&&(/^\d+$/.test(w[i+1])||SMALL[w[i+1]]<10)){const y=w[++i];d+=/^\d+$/.test(y)?y:SMALL[y]}if(!d){out.push({junk:'point'});continue}n+='.'+d}
+      let v=Number(n);
+      if(w[i+1]=='and'&&w[i+2]=='a'&&w[i+3]=='half'){v+=.5;i+=3}
+      out.push({num:v});continue
+    }
+    if(/^(feet|foot|ft)$/.test(x))out.push({unit:'ft'});
+    else if(/^(inch|inches|in)$/.test(x))out.push({unit:'in'});
+    else if(/^(m|meter|meters)$/.test(x))out.push({unit:'m'});
+    else if(x=='degrees')out.push({deg:1});
+    else if(x=='left'||x=='right')out.push({turn:x});
+    else if(x=='up'||x=='down')out.push({dir:x=='up'?90:270});
+    else if(x=='straight'||x=='enter')out.push({straight:1});
+    else if(x=='corner'||x=='corners')out.push({corner:1});
+    else if(x=='to'||x=='change')out.push({to:1});
+    else if(/^(undo|scratch|oops)$/.test(x)){out.push({undo:1});if(w[i+1]=='that')i++}
+    else if(!FILL.has(x))out.push({junk:x});
+  }
+  return out;
+}
+/* Text to a list of steps: {len}, {turn}, {undo}, {set,len}. Any doubt gives {error} and nothing is applied. */
+function parse(text){
+  let t=tokens(text);
+  const j=t.find(x=>x.junk!==undefined);if(j)return bad(null);
+  if(!t.length)return bad(null);
+  const ops=[];let i=0,lastLen=false;
+  const c=t.findIndex(x=>x.corner);
+  if(c>=0){
+    const r=t.filter(x=>!x.corner&&!x.to),a=r[0]?.num,b=r[1]?.num;
+    if(!(a>0&&b>0))return bad('Say it like “corner 4 to corner 5 is 10 feet.”');
+    const rest=measure(r,2);
+    if(!rest||rest.next!=r.length)return bad('Say it like “corner 4 to corner 5 is 10 feet.”');
+    return{ops:[{set:[a,b],len:rest.len}]};
+  }
+  while(i<t.length){
+    const x=t[i];
+    if(x.undo){ops.push({undo:1});i++;lastLen=false;continue}
+    if(x.dir!==undefined){ops.push({dir:x.dir});i++;lastLen=false;continue}
+    if(x.straight){ops.push({straight:1});i++;lastLen=false;continue}
+    if(x.turn){
+      let a=90,n=t[i+1],k=i+1;
+      if(n?.num!==undefined&&(t[i+2]?.deg||(!t[i+2]?.unit&&(n.num==90||n.num==45)))){a=n.num;k=i+2;if(t[k]?.deg)k++}
+      if(!(a>0&&a<180))return bad('That turn angle doesn’t work. Use less than 180 degrees.');
+      ops.push({turn:x.turn=='left'?a:-a});i=k;lastLen=false;continue
+    }
+    if(x.num!==undefined){
+      if(t[i+1]?.deg){ // "90 degrees left"
+        if(t[i+2]?.turn){ops.push({turn:t[i+2].turn=='left'?x.num:-x.num});i+=3;lastLen=false;continue}
+        return bad('Left or right?');
+      }
+      if(lastLen)return bad('Heard two numbers in a row. Say the decimal, like “13 point 9.”');
+      const m=measure(t,i);if(!m)return bad('Didn’t catch that number. Say it again.');
+      ops.push({len:m.len});i=m.next;lastLen=true;continue
+    }
+    if(x.to){i++;continue}
+    return bad('Didn’t catch that. Say it again.');
+  }
+  return ops.length?{ops}:bad(null);
+}
+function measure(t,i){
+  let v=t[i]?.num;if(v===undefined)return null;i++;
+  const u=t[i]?.unit;
+  if(u=='m'){v*=3.28084;i++}
+  else if(u=='in'){v/=12;i++}
+  else if(u=='ft'){i++;let inch=null;
+    if(t[i]?.num!==undefined&&(t[i+1]?.unit=='in'||(t[i+1]?.frac&&t[i+2]?.unit=='in'))){inch=t[i].num;i++;if(t[i]?.frac){inch+=t[i].frac;i++}i++}
+    if(inch!==null)v+=inch/12}
+  v=Math.round(v*100)/100;
+  return v>0&&v<1000?{len:v,next:i}:null;
+}
+const rad=Math.PI/180;
+const norm=a=>((a%360)+540)%360-180;
+function trace(walls,first,ox=0,oy=0){
+  let h=first,x=ox,y=oy;const p=[{x,y}],hs=[];
+  walls.forEach((w,i)=>{if(i)h+=w.turn;hs.push(h);x+=w.len*Math.cos(h*rad);y+=w.len*Math.sin(h*rad);p.push({x,y})});
+  const gx=ox-x,gy=oy-y,gap=Math.hypot(gx,gy);let a=0,cx=0,cy=0;
+  p.forEach((q,i)=>{const r=p[(i+1)%p.length],k=(q.x-ox)*(r.y-oy)-(r.x-ox)*(q.y-oy);a+=k;cx+=k*(q.x+r.x-2*ox);cy+=k*(q.y+r.y-2*oy)});
+  const closed=walls.length>2&&gap<.05,sum=walls.reduce((t,w,i)=>t+(i?w.turn:0),0);
+  // which side of the walls is outdoors: -1 right of travel, 1 left of travel
+  const out=closed&&a?(a>0?-1:1):Math.abs(sum)>=180?(sum>0?-1:1):(Math.abs(norm(first))>90||norm(first)==90?1:-1);
+  return{p,hs,h,gx,gy,gap,closed,out,area:Math.abs(a)/2,mid:a?{x:ox+cx/(3*a),y:oy+cy/(3*a)}:p[0]};
+}
+/* Every area traced in place. Attached areas start at another area's corner; separate ones sit side by side. */
+function layout(parts){
+  const L=[],root=i=>parts[i].from?root(parts[i].from.p):i;let right=null;
+  parts.forEach((P,r)=>{if(P.from)return;const g=[];
+    parts.forEach((Q,i)=>{if(root(i)!=r)return;g.push(i);const o=Q.from?L[Q.from.p].p[Math.min(Q.from.c,L[Q.from.p].p.length-1)]:{x:0,y:0};L[i]=trace(Q.walls,Q.first,o.x,o.y)});
+    const xs=g.flatMap(i=>L[i].p.map(q=>q.x));
+    if(right!==null){const d=right+12-Math.min(...xs);for(const i of g){for(const q of L[i].p)q.x+=d;if(L[i].mid!=L[i].p[0])L[i].mid.x+=d}right=Math.max(...xs)+d}else right=Math.max(...xs)});
+  return L;
+}
+/* Corner numbers run on from area to area. Corners at the same spot share one number. */
+function numberer(parts,L){
+  const seen=[],map=L.map(T=>T.p.map(q=>{let k=seen.findIndex(v=>Math.hypot(v.x-q.x,v.y-q.y)<.06);if(k<0)k=seen.push(q)-1;return k+1}));
+  return(p,c)=>map[p][Math.min(c,map[p].length-1)];
+}
+const dirWord=h=>({0:'right',90:'up',180:'left',270:'down'})[Math.round(((h%360)+360)%360)]||'at an angle';
+const fmt=n=>String(Math.round(n*100)/100);
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='wall-sketcher';
+const area0=()=>({name:'Level 1',from:null,first:0,walls:[]});
+const fresh=()=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',parts:[area0()],updated:0});
+const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){v.parts=[{...area0(),first:v.first=='left'?180:0,walls:v.walls||[]}];delete v.walls;delete v.first}return v};
+let S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=o.mode=='notes'?'notes':'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
+const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':''};
+function beep(ok,force){if(!(live||force)||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.4))}
+const P=()=>S.parts[cur],lay=()=>layout(S.parts),any=()=>S.parts.some(p=>p.walls.length);
+const state=()=>JSON.stringify({parts:S.parts,cur,pend,held});
+const restore=j=>{const o=JSON.parse(j);S.parts=o.parts;cur=o.cur;pend=o.pend;held=o.held};
+const snap=()=>{past.push(state());if(past.length>200)past.shift();future=[]};
+const calm=()=>{sel=-1;entry='';placing=null;adding=false};
+function undo(){if(!past.length){say('Nothing to undo.');return false}future.push(state());restore(past.pop());calm();say('Took back the last step.');save(true);return true}
+function redo(){if(!future.length){say('Nothing to redo.');return false}past.push(state());restore(future.pop());calm();say('Put it back.');save(true);return true}
+
+function addWall(len){
+  const p=P(),n=p.walls.length,T=lay()[cur];
+  if(T.closed)return`${p.name} is already closed. Tap Add area to draw something else.`;
+  if(pend===null&&(n||p.from)){held=len;return''}
+  if(!n){if(pend!==null)p.first=pend;p.walls.push({len,turn:0})}
+  else{const t=norm(pend-T.h);if(Math.abs(t)>179.5)return'That goes straight back over the last wall.';p.walls.push({len,turn:t})}
+  pend=null;held=null;return'';
+}
+function run(ops){ // all or nothing
+  if(ops.length==1&&ops[0].undo)return undo();
+  const f=future;snap();const before=past[past.length-1];let err='',set=null;
+  for(const o of ops){
+    const p=P(),n=p.walls.length;
+    if(o.undo)err='Say “undo” by itself.';
+    else if(o.set){
+      const[a,b]=o.set,L=lay(),num=numberer(S.parts,L);let hit=null;
+      S.parts.forEach((q,i)=>q.walls.forEach((w,k)=>{const x=num(i,k),y=num(i,k+1);if(!hit&&(x==a&&y==b||x==b&&y==a))hit=w}));
+      if(hit){hit.len=o.len;set=o}
+      else if(num(cur,n)==a&&!L[cur].closed)err=addWall(o.len);
+      else err=`There’s no wall from corner ${a} to corner ${b}.`;
+    }
+    else if(o.len!==undefined)err=addWall(o.len);
+    else if(lay()[cur].closed)err=`${p.name} is already closed. Tap Add area to draw something else.`;
+    else{
+      const h=lay()[cur].h;
+      if(o.dir!==undefined)pend=o.dir;
+      else if(o.straight){if(n)pend=h;else continue}
+      else pend=n?h+o.turn:Math.abs(o.turn)==90?(o.turn>0?180:0):p.first+o.turn;
+      if(n&&Math.abs(norm(pend-h))>179.5)err='That goes straight back over the last wall.';
+      else if(held!==null)err=addWall(held);
+    }
+    if(err)break;
+  }
+  if(err){restore(before);past.pop();future=f;say(err,true);beep(false);return false}
+  const p=P(),n=p.walls.length,num=numberer(S.parts,lay());
+  if(held!==null)say(`${fmt(held)} ft. Which way?`);
+  else if(set)say(`Corner ${set.set[0]} to ${set.set[1]} is now ${fmt(set.len)} ft.`);
+  else if(pend!==null)say(`Going ${dirWord(pend)}. How long?`);
+  else if(n)say(`Corner ${num(cur,n-1)} to ${num(cur,n)}: ${fmt(p.walls[n-1].len)} ft.`);
+  beep(true);save();return true;
+}
+function lengthOnly(){const r=parse(entry);if(r.error!==undefined||r.ops.length!=1||!r.ops[0].len){say(r.error||'Couldn’t read that length.',true);return null}return r.ops[0].len}
+function submit(typedKey){ // Enter
+  if(sel>=0){if(!entry.trim()){say('Enter the new length, or tap Cancel.',true);return render()}
+    const l=lengthOnly();if(l){snap();P().walls[sel].len=l;calm();say(`Changed to ${fmt(l)} ft.`);save()}return render()}
+  const n=P().walls.length;
+  if(!entry.trim()){
+    if(held!==null)run([{straight:1}]);
+    else if(n&&pend===null)say(`Point set at corner ${numberer(S.parts,lay())(cur,n)}.`);
+    else say('Enter a length first.',true);
+    return render();
+  }
+  const r=parse(entry);
+  if(r.error!==undefined){say(r.error||'Couldn’t read that. Enter a length like 13.9.',true);return render()}
+  // A tapped Enter keeps going straight. A laser or keyboard Enter waits for a direction.
+  const ops=!typedKey&&n&&pend===null&&r.ops.length==1&&r.ops[0].len?[{straight:1},...r.ops]:r.ops;
+  if(run(ops))entry='';render();
+}
+function arrow(h){
+  if(sel>=0){
+    const p=P(),T=lay()[cur],i=sel,d=norm(h-T.hs[i]);snap();
+    if(i)p.walls[i].turn=norm(p.walls[i].turn+d);else p.first=h;
+    if(p.walls[i+1])p.walls[i+1].turn=norm(p.walls[i+1].turn-d);
+    if(p.walls.some((w,k)=>k&&Math.abs(w.turn)>179.5)){restore(past.pop());say('That goes straight back over the next wall.',true)}
+    else{say(`That wall now goes ${dirWord(h)}.`);save()}
+    return render();
+  }
+  const ops=[{dir:h}];
+  if(entry.trim()){const l=lengthOnly();if(!l)return render();held=null;ops.push({len:l})}
+  if(run(ops))entry='';render();
+}
+function pick(p,i){calm();cur=p;sel=i;pend=held=null;const num=numberer(S.parts,lay());say(`Changing corner ${num(p,i)} to ${num(p,i+1)}.`);render()}
+function addArea(name,from){snap();S.parts.push({name:name.slice(0,40),from,first:0,walls:[]});cur=S.parts.length-1;pend=held=null;calm();
+  say(from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow.`:`${name}. Enter a length and an arrow.`);save(true);render()}
+function dropArea(i){
+  if(S.parts.some(p=>p.from?.p==i))return say(`Something is attached to ${S.parts[i].name}. Delete that first.`,true);
+  snap();const n=S.parts[i].name;S.parts.splice(i,1);S.parts.forEach(p=>{if(p.from&&p.from.p>i)p.from.p--});cur=Math.min(cur>i?cur-1:cur,S.parts.length-1);pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
+
+function picture(W,H,o){
+  const c=o.c,L=lay(),num=numberer(S.parts,L),A=L[cur],ap=P(),an=ap.walls.length,none=!any();
+  const pts=L.flatMap((T,i)=>S.parts[i].walls.length||S.parts[i].from||i==0||(o.live&&i==cur)?T.p:[]);let ghost=null;
+  const typed=()=>{const r=entry?parse(entry):null;return r?.ops?.length==1&&r.ops[0].len||0};
+  if(o.live&&sel<0&&pend!==null&&!A.closed){const l=typed(),g=l||6,e=A.p[an];ghost={x:e.x+g*Math.cos(pend*rad),y:e.y+g*Math.sin(pend*rad),l};if(l)pts.push(ghost)}
+  if(o.live&&none)pts.push({x:typed()||14,y:0});
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M)/Math.max(y1-y0,8)),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
+  const X=x=>W/2+(x-mx)*k+vx,Y=y=>H/2-(y-my)*k+vy,f=v=>v.toFixed(1),F=o.font||18;let s='',labels='',hits='';
+  if(o.live){const g=5*k;for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
+  const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
+  if(o.live&&none&&!ghost){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
+  L.forEach((T,i)=>{const n=S.parts[i].walls.length;if(T.closed)s+=`<path d="M${T.p.slice(0,n).map(p=>f(X(p.x))+' '+f(Y(p.y))).join('L')}Z" fill="${c.fill}"/>`});
+  const seen=new Set(),shown=new Set(),at=q=>Math.round(q.x*10)+','+Math.round(q.y*10);
+  const uses={};L.forEach(T=>T.hs.forEach((_,i)=>{const q=[at(T.p[i]),at(T.p[i+1])].sort().join('|');uses[q]=(uses[q]||0)+1}));
+  L.forEach((T,pi)=>{const p=S.parts[pi],n=p.walls.length,out=T.out,span=a=>(Math.max(...T.p.map(q=>q[a]))-Math.min(...T.p.map(q=>q[a])))*k,tight=o.live&&T.closed&&(span('x')<150||span('y')<110);
+    for(let i=0;i<n;i++){
+      const a=T.p[i],b=T.p[i+1],h=T.hs[i],on=o.live&&pi==cur,picked=on&&i==sel,col=picked||(on&&sel<0&&i==n-1&&!T.closed)?c.laser:c.ink;
+      s+=`<path d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="${col}" stroke-width="${picked?7:4.5}" stroke-linecap="round"/>`;
+      const key=[at(a),at(b)].sort().join('|');
+      if(!seen.has(key)){seen.add(key);const nx=-Math.sin(h*rad)*out,ny=Math.cos(h*rad)*out,off=(F*.95+4)*(uses[key]>1?-1:1);let r=((-h%360)+360)%360;if(r>90&&r<=270)r-=180;
+        labels+=txt(X((a.x+b.x)/2)+nx*off,Y((a.y+b.y)/2)-ny*off,fmt(p.walls[i].len)+"'",col,F,r)}
+      if(o.live)hits+=`<path class="hit" data-p="${pi}" data-w="${i}" d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="transparent" stroke-width="36"/>`;
+    }
+    if(tight){if(span('x')>75)labels+=txt(X(T.mid.x),Y(T.mid.y),p.name,c.ink,14)}
+    else if(T.closed){const m=T.mid;labels+=txt(X(m.x),Y(m.y)-F*.6,p.name,c.ink,F)+txt(X(m.x),Y(m.y)+F*.6,`${o.live?T.area.toFixed(1):T.area.toFixed(2)} sq ft`,c.ink,F,0,600)}
+    if(!T.closed&&n>1&&o.live&&pi==cur)s+=`<path d="M${f(X(T.p[n].x))} ${f(Y(T.p[n].y))}L${f(X(T.p[0].x))} ${f(Y(T.p[0].y))}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="3 7"/>`;
+    if(!n&&!p.from&&pi!=cur&&pi)return;
+    for(let i=0;i<(T.closed?n:n+1);i++){
+      const q=T.p[i];s+=n||p.from?`<circle cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="${o.live?5:0}" fill="${c.ink}"/>`:'';
+      if(i==0&&p.from){if(!n&&o.live)s+=`<circle cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="9" fill="${c.laser}"/>`;continue}
+      const id=num(pi,i);if(!o.nums&&!(o.live&&placing)||shown.has(id))continue;shown.add(id);
+      const hin=i?T.hs[i-1]:(T.closed?T.hs[n-1]:T.hs[0]??p.first),ho=T.hs[i]??hin;
+      let ux=(Math.sin(hin*rad)+Math.sin(ho*rad))*out,uy=-(Math.cos(hin*rad)+Math.cos(ho*rad))*out;const w=Math.hypot(ux,uy)||1;ux/=w;uy/=w;
+      const hot=o.live&&placing,sm=tight&&!hot,g=sm?17:24,x=X(q.x)+ux*g,y=Y(q.y)-uy*g;
+      labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="${hot?17:sm?10:13}" fill="${hot?c.laser:c.num}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="${hot?19:sm?13:16}" font-weight="700" text-anchor="middle" dominant-baseline="central">${id}</text>`;
+      if(hot)hits+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`;
+    }
+  });
+  if(ghost){const e=A.p[an];s+=`<path d="M${f(X(e.x))} ${f(Y(e.y))}L${f(X(ghost.x))} ${f(Y(ghost.y))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="4 9" stroke-linecap="round"/>`;if(ghost.l)labels+=txt(X((e.x+ghost.x)/2),Y((e.y+ghost.y)/2),fmt(ghost.l)+"'",c.laser,F)}
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}</svg>`;
+}
+const C={paper:'var(--paper)',grid:'var(--grid)',ink:'var(--ink)',soft:'var(--soft)',laser:'var(--laser)',fill:'color-mix(in srgb,var(--tape) 22%,transparent)',num:'var(--ink)',numt:'var(--paper)'};
+const draw=()=>{const b=$('stage');if(b.clientWidth)$('draw').innerHTML=picture(b.clientWidth,b.clientHeight,{live:true,nums:$('nums').checked,c:C})};
+const closer=T=>{const h=Math.atan2(T.gy,T.gx)/rad;return{h,ok:Math.abs(h/45-Math.round(h/45))<.01}};
+function hint(T,num){
+  const p=P(),n=p.walls.length;
+  if(placing)return S.parts.length>1||any()?'Tap the numbered corner it starts from, or tap Not attached.':'';
+  if(!n)return p.from?'Tap a length, then an arrow.':cur?'Tap a length, then an arrow. It sits beside the house until you’re done.':'Start at a front corner. Tap a length, then an arrow.';
+  if(T.closed)return`${p.name} closes.`;
+  if(n<2)return'Tap a length and an arrow, or Enter to keep going straight.';
+  const ax=Math.abs(T.gx),ay=Math.abs(T.gy);
+  if(!p.from&&n>3&&T.gap<=2){const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft side to side`);if(ay>=.05)b.push(`${fmt(ay)} ft front to back`);return`Doesn’t close: off ${b.join(' and ')}. Recheck the walls that run ${ax>=.05&&ay>=.05?'both ways':ax>=.05?'side to side':'front to back'}.`}
+  const c=closer(T),d=norm(c.h-T.h);
+  if(ax<.05||ay<.05){if(Math.abs(d)<179)return`One more wall should close it: ${fmt(T.gap)} ft ${dirWord(c.h)}.`}
+  const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft ${T.gx>0?'right':'left'}`);if(ay>=.05)b.push(`${fmt(ay)} ft ${T.gy>0?'up':'down'}`);
+  return`Corner ${num(cur,0)} is ${b.join(' and ')}.`;
+}
+const mine=()=>Object.entries(notes).filter(([,n])=>n.sketch==S.id).sort((a,b)=>b[1].start-a[1].start);
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+function stamp(d){const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
+function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date.now(),id='n'+end.toString(36)+Math.random().toString(36).slice(2,6);
+  notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};dirtyN.add(id);say('Note saved.');beep(true);save(true)}
+function dropNote(id){delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
+async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
+function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':'Walls mode.');local();render()}
+function renderNotes(){
+  const on=mode=='notes',v=mine();document.body.classList.toggle('notes',on);
+  $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',!on);
+  $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
+  $('log').innerHTML=v.length?v.map(([id,n])=>`<li><button data-n="${esc(id)}" class="${id==nsel?'sel':''}"><time>${esc(clock(n.start))}</time>${esc(n.text)}</button></li>`).join(''):'<li><p>No notes yet. Say something like “living room, from the front door,” then take the photos.</p></li>';
+  if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved.';$('area').hidden=true}
+  mic();
+}
+function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':'Speak'}
+function render(){
+  const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
+  $('entry').textContent=entry||(sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:placing?'Pick a corner':held!==null?`${fmt(held)} ft. Which way?`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?p.name+', in feet':'First wall, in feet'):T.closed?'Outline closed':'Next wall');
+  $('entry').classList.toggle('empty',!entry);
+  document.querySelectorAll('.dir').forEach(b=>{const h=heading(b.dataset.k),on=sel>=0?Math.abs(norm(h-T.hs[sel]))<.5:pend!==null&&Math.abs(norm(h-pend))<.5;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('del').hidden=sel<0;$('cancel').hidden=sel<0&&!placing&&!adding;$('add').hidden=sel>=0||adding||placing;
+  $('close').hidden=!(sel<0&&!placing&&!adding&&p.from&&n>1&&!T.closed&&closer(T).ok&&Math.abs(norm(closer(T).h-T.h))<179);
+  $('chips').hidden=!adding&&!placing;
+  if(adding&&!$('other'))$('chips').innerHTML=['Deck','Porch','Patio','Garage','Level 2','Basement'].map(x=>`<button data-a="${x}">${x}</button>`).join('')+'<input id="other" placeholder="Other name" aria-label="Other name" maxlength="40"><button data-a="">Use name</button>';
+  else if(placing)$('chips').innerHTML='<button data-free="1">Not attached</button>';else if(!adding)$('chips').innerHTML='';
+  $('hint').textContent=hint(T,num);
+  $('area').hidden=n<3;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
+  $('area').style.fontSize=T.closed?'':'16px';
+  $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3>${esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft':''}</h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${pi?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol>${q.walls.map((w,i)=>`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${num(pi,i)} to ${num(pi,i+1)}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span></span><b>${fmt(w.len)} ft</b></button></li>`).join('')}</ol>`).join('');
+  if(document.activeElement!=$('name'))$('name').value=S.name;
+  draw();renderNotes();
+}
+const label=s=>s.name||`Unnamed, ${new Date(s.updated||Date.now()).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`;
+function listing(){const v=Object.values(all).sort((a,b)=>b.updated-a.updated);if(!all[S.id])v.unshift(S);$('list').innerHTML=v.map(s=>`<option value="${esc(s.id)}">${esc(all[s.id]?label(s):'New sketch')}</option>`).join('');$('list').value=S.id}
+let timer,busy=false;const dirty=new Set();
+function local(){try{localStorage.setItem(KEY,JSON.stringify({cur:S,all,notes,mode,dn:[...dirtyN],xn:[...delN]}));return true}catch{return false}}
+function save(force){if(!force&&!any()&&!S.name&&!all[S.id])return;S.updated=Date.now();all[S.id]=JSON.parse(JSON.stringify(S));dirty.add(S.id);const ok=local();$('saved').textContent=db?'Saving…':ok?'Saved on this device.':'Not saved. Copy the measurements before you close this.';listing();clearTimeout(timer);timer=setTimeout(flush,700)}
+async function flush(){
+  if(!db||busy)return;busy=true;
+  try{for(const id of[...dirty]){if(!all[id]){dirty.delete(id);continue}const v=all[id];await db.doc('sketches/'+id).set(JSON.parse(JSON.stringify(v)));if(all[id]===v)dirty.delete(id)}
+    for(const id of[...dirtyN]){const v=notes[id];if(v)await db.doc('notes/'+id).set({...v});if(notes[id]===v)dirtyN.delete(id)}
+    for(const id of[...delN]){await db.doc('notes/'+id).delete();delN.delete(id)}local();$('saved').textContent='Saved to your account.'}
+  catch{$('saved').textContent='No connection. Saved in this browser; it will try again.';clearTimeout(timer);timer=setTimeout(flush,15000);busy=false;return}
+  busy=false;if(dirty.size||dirtyN.size||delN.size)flush();
+}
+function open(s){S=mig(s);cur=0;pend=held=null;calm();past=[];future=[];V={z:1,x:0,y:0};nsel=null;$('note').value='';say(any()?'Opened.':'New sketch.');local();listing();render();pull()}
+
+const DIRS={ul:[-1,1],u:[0,1],ur:[1,1],l:[-1,0],r:[1,0],dl:[-1,-1],d:[0,-1],dr:[1,-1]};
+function heading(k){const[x,y]=DIRS[k];if(!x||!y)return x?(x>0?0:180):(y>0?90:270);const a=Number($('angle')?.value||45);return(x>0?(y>0?a:360-a):(y>0?180-a:180+a))}
+const tri=(k,a)=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${a}deg)"><path d="M12 4 21 19H3z"/></svg>`;
+const NAMES={ul:['Up and left',-45],u:['Up',0],ur:['Up and right',45],l:['Left',-90],r:['Right',90],dl:['Down and left',-135],d:['Down',180],dr:['Down and right',135]};
+const D=k=>`<button class="dir" data-k="${k}" aria-label="${NAMES[k][0]}">${tri(k,NAMES[k][1])}</button>`,B=(k,t,c='')=>`<button data-k="${esc(k)}" class="${c}"${k=='back'?' aria-label="Erase"':''}>${esc(t||k)}</button>`;
+$('keys').innerHTML=[B('7'),B('8'),B('9'),D('ul'),D('u'),D('ur'),B('fit','Fit','side'),B('4'),B('5'),B('6'),D('l'),B("'",'ft in','side'),D('r'),B('undo','Undo','side'),B('1'),B('2'),B('3'),D('dl'),D('d'),D('dr'),B('redo','Redo','side'),B('0'),B('.'),B('back','⌫'),'<select id="angle" aria-label="Angle for the diagonal arrows"><option value="45">45°</option><option value="30">30°</option><option value="60">60°</option><option value="22.5">22.5°</option><option value="67.5">67.5°</option></select>',B('enter','Enter','go')].join('');
+const inches=()=>{if(/^\d+' \d+(\.\d+)?$/.test(entry))entry+='"'};
+function key(k){
+  if(DIRS[k]){inches();return arrow(heading(k))}
+  if(k=='enter'){inches();return submit()}
+  if(k=='fit'){V={z:1,x:0,y:0};return draw()}
+  if(k=='undo'){if(entry)entry='';else undo();return render()}
+  if(k=='redo'){redo();return render()}
+  if(k=='back')entry=entry.slice(0,-1);
+  else if(k=="'"){if(/^\d+$/.test(entry))entry+="' ";else say('Enter the feet first, then tap this and enter the inches.')}
+  else{if(shotBy)entry='';if(entry.length<40)entry+=k}
+  shotBy=false;render()}
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+$('angle').onchange=render;
+document.addEventListener('keydown',e=>{ // keyboard, or a laser in keyboard mode
+  if(mode=='notes'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.target.type!='checkbox')return;
+  const a={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'}[e.key];
+  if(a){e.preventDefault();key(a)}
+  else if(e.key=='Enter'&&entry){e.preventDefault();inches();submit(true)}
+  else if(e.key=='Backspace'){e.preventDefault();key('back')}
+  else if(e.key.length==1&&(e.key!=' '||entry)&&/[\w.'"\/ ]/.test(e.key)){e.preventDefault();if(entry.length<40)entry+=e.key;render()}
+});
+$('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');
+$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;nsel=b.dataset.n;$('note').value=notes[nsel].text;say('Changing this note. Its time stays the same.');render()};
+$('addnote').onclick=()=>{const t=$('note').value.trim();if(!t)return say('Type a note first.',true);if(nsel){notes[nsel]={...notes[nsel],text:t};dirtyN.add(nsel);nsel=null;say('Note changed.');save(true)}else addNote(t,typed||Date.now(),'typed');$('note').value='';typed=null;render()};
+let typed=null;$('note').oninput=()=>{typed??=Date.now();if(!$('note').value)typed=null};
+$('note').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('addnote').click()}};
+$('ncancel').onclick=()=>{nsel=null;typed=null;$('note').value='';say('');render()};
+$('ndel').onclick=()=>{dropNote(nsel);nsel=null;$('note').value='';say('Note deleted.');render()};
+$('copynotes').onclick=async()=>{const v=mine().reverse();if(!v.length)return say('No notes to copy yet.',true);try{await navigator.clipboard.writeText((S.name||'Notes')+'\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'));say('Notes copied.')}catch{say('This browser wouldn’t copy them.',true)}};
+const fingers=new Map();let moved=false,grip=null;const box=$('draw');
+const zoomAt=(f,x,y)=>{const z=Math.min(12,Math.max(.4,V.z*f));f=z/V.z;const cx=x-box.clientWidth/2,cy=y-box.clientHeight/2;V={z,x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f}};
+const spot=e=>{const b=box.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
+const hold=()=>{const v=[...fingers.values()],x=v.reduce((t,q)=>t+q.x,0)/v.length,y=v.reduce((t,q)=>t+q.y,0)/v.length;return{x,y,d:v.length>1?Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y):0}};
+box.onpointerdown=e=>{if(!fingers.size)moved=false;fingers.set(e.pointerId,spot(e));grip=hold()};
+box.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,spot(e));const g=hold();
+  if(!moved){if(Math.hypot(g.x-grip.x,g.y-grip.y)<8&&Math.abs(g.d-grip.d)<8)return;moved=true;for(const i of fingers.keys())try{box.setPointerCapture(i)}catch{}}
+  V.x+=g.x-grip.x;V.y+=g.y-grip.y;if(g.d&&grip.d)zoomAt(g.d/grip.d,g.x,g.y);grip=g;draw()};
+box.onpointerup=box.onpointercancel=e=>{fingers.delete(e.pointerId);if(fingers.size)grip=hold()};
+box.addEventListener('wheel',e=>{e.preventDefault();const q=spot(e);zoomAt(Math.exp(-e.deltaY/400),q.x,q.y);draw()},{passive:false});
+box.onclick=e=>{if(moved)return;const d=e.target.dataset||{};if(placing){if(d.c!==undefined)addArea(placing,{p:+d.p,c:+d.c})}else if(d.w!==undefined)pick(+d.p,+d.w)};
+$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.go!==undefined){calm();cur=+d.go;pend=held=null;say(`Drawing ${P().name}.`);render()}else if(d.drop!==undefined)dropArea(+d.drop);else pick(+d.p,+d.w)};
+$('add').onclick=()=>{if(!any())return say('Draw the first outline before you add to it.',true);calm();pend=held=null;adding=true;say('What are you adding?');render()};
+const chosen=n=>{adding=false;placing=n;say(`Where does the ${n} start?`);render()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.free)return addArea(placing,null);const n=b.dataset.a||$('other').value.trim();if(!n)return say('Type a name first.',true);chosen(n)};
+$('chips').onkeydown=e=>{if(e.key=='Enter'&&e.target.id=='other'&&e.target.value.trim()){e.preventDefault();chosen(e.target.value.trim())}};
+$('close').onclick=()=>{const T=lay()[cur];snap();pend=held=null;P().walls.push({len:Math.round(T.gap*100)/100,turn:norm(Math.round(closer(T).h/45)*45-T.h)});calm();say(`${P().name} closed along the ${S.parts[P().from.p].name} wall.`);save();render()};
+$('cancel').onclick=()=>{calm();say('');render()};
+$('del').onclick=()=>{snap();const p=P(),i=sel,hs=lay()[cur].hs,w=p.walls.splice(i,1)[0];if(i==0){if(p.walls[0]){p.first=hs[1];p.walls[0].turn=0}}else if(p.walls[i])p.walls[i].turn=norm(p.walls[i].turn+w.turn);
+  S.parts.forEach(q=>{if(q.from?.p==cur&&q.from.c>i)q.from.c--});calm();say('Wall deleted. Corners after it were renumbered.');save();render()};
+$('nums').onchange=draw;
+$('name').oninput=e=>{S.name=e.target.value.slice(0,120);save()};
+$('new').onclick=()=>open(fresh());
+$('list').onchange=e=>{if(all[e.target.value])open(all[e.target.value])};
+$('remove').onclick=async()=>{const b=$('remove');if(!armed){armed=true;b.textContent='Tap again to delete';setTimeout(()=>{armed=false;b.textContent='Delete sketch'},4000);return}
+  armed=false;b.textContent='Delete sketch';const id=S.id;for(const[n]of mine()){delete notes[n];dirtyN.delete(n);delN.add(n)}delete all[id];dirty.delete(id);const v=Object.values(all).sort((a,b)=>b.updated-a.updated);open(v[0]||fresh());
+  try{if(db)await db.doc('sketches/'+id).delete();flush();$('saved').textContent='Sketch deleted.'}catch{$('saved').textContent='Couldn’t delete it from your account. Try again when you’re online.'}};
+function summary(){const L=lay(),num=numberer(S.parts,L);
+  return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}`).join('\n')+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
+$('copy').onclick=async()=>{if(!any())return say('No walls to copy yet.',true);
+  try{await navigator.clipboard.writeText(summary());say('Measurements copied.')}catch{say('This browser wouldn’t copy them.',true)}};
+async function shot(){
+  const L={paper:'#fff',grid:'#fff',ink:'#111',soft:'#555',laser:'#111',fill:'#fff',num:'#d3101f',numt:'#fff'};
+  const svg=picture(1200,1000,{nums:$('nums').checked,c:L,m:110,font:22});
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();const k=document.createElement('canvas');k.width=2400;k.height=2000;k.getContext('2d').drawImage(im,0,0,2400,2000);
+    return new Promise(r=>k.toBlob(r,'image/png'))}
+const fileName=()=>S.name.replace(/[^\w .-]/g,'').trim()||'house';
+$('png').onclick=async()=>{if(!any())return say('No walls to save yet.',true);
+  try{const b=await shot();await downloads.save({filename:fileName()+' sketch.png',data:b});say('Picture saved.')}
+  catch(e){say(e?.code=='declined'?'Picture not saved.':e?.code=='host_unavailable'?'This app can’t save files. Open the page in Chrome to save it.':'The picture couldn’t be saved here.',e?.code!='declined')}};
+
+$('send').onclick=async()=>{
+  const v=mine().reverse();if(!any()&&!v.length)return say('Nothing to send yet.',true);
+  const t=(any()?summary():S.name||'Notes')+(v.length?'\n\nNotes\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'):'')+'\n\nSketch data\n'+JSON.stringify(S.parts);
+  const files=[new File([t],fileName()+' sketch.txt',{type:'text/plain'})];
+  try{if(any())files.push(new File([await shot()],fileName()+' sketch.png',{type:'image/png'}))}catch{}
+  if(navigator.canShare?.({files})){try{await navigator.share({files,title:fileName()+' sketch'});say('Handed to the app you picked.');return}catch(e){if(e.name=='AbortError')return say('Not sent.')}}
+  try{await navigator.clipboard.writeText(t);say('Copied. Paste it in the chat with Claude.')}catch{say('This browser wouldn’t send or copy it.',true)}
+};
+let shotBy=false; // the number in the box came from the laser
+window.laserReading=feet=>{
+  if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft`,Date.now(),'laser');return render()}
+  if(placing||adding)return say('Pick where the new area starts first, then shoot again.',true);
+  const step=Number($('round').value),v=Math.round(feet/step)*step;
+  if(v<=0)return say('That reading is too short to draw.',true);
+  if(sel<0&&lay()[cur].closed)return say(`${P().name} is already closed. Tap Add area to draw something else.`,true);
+  entry=fmt(v);held=null;shotBy=true;
+  if(sel>=0)say(`Laser: ${entry} ft. Tap Enter to change the wall.`);
+  else if(pend!==null){if(run([{len:Math.round(v*100)/100}]))entry=''}
+  else say(`Laser: ${entry} ft. Tap an arrow.`);
+  render()};
+window.laserSay=(m,b)=>say(m,b);
+try{$('round').value=localStorage.getItem('laser-round')||'0.1'}catch{}
+$('round').onchange=()=>{try{localStorage.setItem('laser-round',$('round').value)}catch{}};
+function heard(text){
+  const start=began??Date.now();began=null;text=text.trim();if(!text)return;
+  const cmd=text.toLowerCase().replace(/[^a-z ]/g,'').trim();
+  if(/^(start|go to|switch to|back to)( the)? (notes?|walls?)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':'walls');beep(true);return}
+  if(mode=='notes'){
+    if(cmd=='scratch that'){const l=mine()[0];if(l){dropNote(l[0]);say(`Removed: “${l[1].text}”`)}else say('No note to remove.',true)}
+    else addNote(text,start,'spoken');
+    return render();
+  }
+  if(cmd=='redo'){beep(redo());return render()}
+  const ad=text.toLowerCase().replace(/[.,]/g,' ').trim().match(/^add (?:an? |the )?(.+?)(?: (?:at|from|on|to|starting at|starting from))? (?:the )?corner (?:number )?(.+)$/);
+  if(ad){const c=tokens(ad[2])[0]?.num,L=lay(),num=numberer(S.parts,L);let f=null;S.parts.forEach((p,i)=>L[i].p.forEach((_,k)=>{if(!f&&num(i,k)==c)f={p:i,c:L[i].closed&&k==p.walls.length?0:k}}));
+    if(f&&any()){addArea(ad[1][0].toUpperCase()+ad[1].slice(1),f);beep(true)}else{say(`Heard “${text}.” There’s no corner with that number.`,true);beep(false)}return}
+  const r=parse(text);
+  if(r.error!==undefined){if(r.error){say(`Heard “${text}.” ${r.error}`,true);beep(false)}else if(/\d|left|right|corner/i.test(text)){say(`Not added: “${text}”`,true);beep(false)}}
+  else{const w=sel<0&&entry?parse(entry):null,l=w?.ops?.length==1&&w.ops[0].len,go=l&&!r.ops.some(o=>o.len!==undefined||o.undo||o.set);calm();if(run(go?[...r.ops,{len:l}]:r.ops))$('msg').textContent+=`  (heard “${text}”)`}
+  render();
+}
+$('mic').onclick=()=>{
+  if(live){dict.stop().catch(()=>{});return}
+  try{ac??=new AudioContext();ac.resume()}catch{}
+  dict.start().catch(e=>{say(e.code=='not_granted'?'The microphone is off for this page. Turn it on in the page’s Permissions menu.':e.code=='dismissed'||e.code=='stopped'?'Not listening.':'Voice didn’t start. Try again, or tap the numbers in.',e.code!='stopped')});
+};
+$('voicenote').textContent='Voice isn’t available here. For voice, open this page in Chrome. Tapping and typing work everywhere.';
+render();listing();say('');
+new ResizeObserver(draw).observe($('stage'));
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('downloads').then(d=>{downloads=d;$('png').hidden=!d});
+use('dictation').then(d=>{if(!d)return;dict=d;$('mic').hidden=false;$('voicenote').textContent='Keep this page on screen while you talk. It stops listening if you lock the phone or switch apps. A high beep means the wall or note was saved; a low one means look at the screen.';
+  d.onFinal(e=>heard(e.text));d.onPartial(e=>{if(e.text){began??=Date.now();say('… '+e.text)}});
+  d.onState(e=>{live=e.state=='listening'||e.state=='finishing';const b=$('mic');mic(e.state);if(live){if(!lock){lock=true;navigator.wakeLock?.request('screen').then(l=>{if(live)lock=l;else{lock=null;l.release()}}).catch(()=>{})}}else{if(lock?.release)lock.release().catch(()=>{});lock=null;began=null}
+    if(e.reason&&!/^(stopped|viewer_stopped|dismissed|not_granted)$/.test(e.reason))beep(false,true);if(e.reason=='hidden')say('Stopped listening when the page was hidden. Tap the button to go on.',true);else if(e.reason=='time_limit'||e.reason=='upstream_error'||e.reason=='rate_limited')say('Listening stopped. Tap the button to go on.',true);else if(e.reason=='unavailable')b.hidden=true})});
+use('db').then(async d=>{if(!d){$('saved').textContent='Sketches are saved on this device.';return}db=d;
+  try{const q=await d.collection('sketches').get();for(const x of q.docs){const v=x.data();if(!v||!(Array.isArray(v.walls)||Array.isArray(v.parts)))continue;if(!all[x.id]||v.updated>all[x.id].updated)all[x.id]=mig(v)}
+    const seen=new Map(q.docs.map(x=>[x.id,x.data().updated]));if(!q.metadata.fromCache)for(const id in all)if(!(seen.get(id)>=all[id].updated))dirty.add(id);
+    const m=all[S.id];if(m&&m.updated>S.updated&&!entry)open(m);else if(!any()&&!S.name&&!entry){const v=Object.values(all).sort((a,b)=>b.updated-a.updated)[0];if(v)open(v)}
+    $('saved').textContent='Sketches save to your account.';listing();flush();pull()}
+  catch{$('saved').textContent='Saved in this browser until the connection is back.'}});
+}
+</script>
+
+<script>
+/* Bosch GLM400C over Bluetooth. Message layout worked out from public notes and test readings, not from Bosch. */
+const LASER='02a6c0d0-0451-4000-b000-fb3210111989',LASER_CH='02a6c0d1-0451-4000-b000-fb3210111989';
+function crc8(b){let c=0xAA;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c&128?((c<<1)^0xA6)&255:(c<<1)&255}return c}
+/* {feet} for a finished reading, {mode:1} for a reading in a mode that isn't a plain length, or null. */
+function decodeLaser(b){
+  if(b.length!=20||b[0]!=0xC0||b[1]!=0x55||b[2]!=0x10||crc8(b.subarray(0,19))!=b[19])return null;
+  const m=new DataView(b.buffer,b.byteOffset,20).getFloat32(7,true);
+  if(!Number.isFinite(m)||m<=0||m>250)return null;
+  return b[3]==0x06||b[3]==0x0A?{feet:m*3.280839895}:{mode:1}; // 06 single length, 0A continuous
+}
+{
+const btn=document.getElementById('laser'),tell=(m,b)=>window.laserSay(m,b);let dev=null,on=false,busy=false,again=null,tries=0;
+const show=t=>{btn.textContent=t;btn.classList.toggle('on',on)};
+const got=e=>{const v=e.target.value,r=decodeLaser(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(!r)return;if(r.mode)tell('The laser is in another mode. Press Func and pick length.',true);else window.laserReading(r.feet)};
+async function link(){
+  const g=await dev.gatt.connect(),c=await(await g.getPrimaryService(LASER)).getCharacteristic(LASER_CH);
+  c.oncharacteristicvaluechanged=got;await c.startNotifications();await c.writeValueWithResponse(Uint8Array.from([0xC0,0x55,0x02,0x01,0x00,0x1A]));
+  on=true;tries=0;show('Laser on');
+}
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+async function connect(){let err;for(let i=0;i<3;i++){try{return await link()}catch(e){err=e;dev.gatt.disconnect();await sleep(700)}}throw err}
+function lost(){if(busy)return;if(on)tell('The laser disconnected. Turn it back on and it should reconnect.',true);on=false;show('Reconnecting…');retry()}
+function retry(){clearTimeout(again);if(!dev||on)return;if(++tries>150){show('Laser');return}
+  again=setTimeout(async()=>{if(document.hidden)return retry();busy=true;try{await link();tell('The laser is connected again.')}catch{}busy=false;if(!on)retry()},4000)}
+function use(d){dev=d;d.ongattserverdisconnected=lost}
+btn.onclick=async()=>{
+  if(!navigator.bluetooth)return tell('This browser can’t connect to the laser. Open the page in Chrome.',true);
+  if(on)return tell('The laser is connected. Shoot a wall, then tap an arrow.');
+  if(busy)return;clearTimeout(again);busy=true;
+  try{
+    const d=await navigator.bluetooth.requestDevice({filters:[{services:[LASER]}]});use(d);show('Connecting…');tell('Connecting to the laser…');await connect();tell('Laser connected. Shoot a wall, then tap an arrow.');
+  }catch(e){show('Laser');if(e.name=='NotFoundError'&&!/adapter|disabled/i.test(e.message))tell('No laser picked. If it wasn’t listed, turn it on and press its + button.');
+    else tell(e.name=='NotFoundError'?'Bluetooth is off on this device.':'Couldn’t connect to the laser. Turn it off and on, then tap Laser again.',true)}
+  busy=false;
+};
+if(!navigator.bluetooth)btn.hidden=true;
+}
+</script>
+</body></html>
