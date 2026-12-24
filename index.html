@@ -302,14 +302,16 @@ function cutArea(T,walls,path,pw,ids=[],pids=[]){
   const a1=spin(one,zero),A=a1||spin(two,zero),B=spin(a1?two:one,S0);
   return{A,B};
 }
-/* Where an area's name fits: its center if that's clear of the walls, else the roomiest spot. hw and hh are half the label's size in feet. */
-function labelSpot(T,hw,hh){
-  const g=T.p.slice(0,-1),pts=g.flatMap((a,i)=>{const b=g[(i+1)%g.length],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.min(hw,hh)*2));return Array.from({length:n},(_,j)=>({x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n}))});
-  const room=q=>inside(q,g)?Math.min(...pts.map(a=>Math.max(Math.abs(a.x-q.x)/hw,Math.abs(a.y-q.y)/hh))):-1;
-  let best=T.mid,top=room(best);if(top>=1)return best;
+/* Living areas get their name under the plan, so rooms and symbols have the inside. Everything else is named inside. */
+const finished=n=>!/unfin/i.test(n)&&/\b(level|floor|living|main|upper|fin|fin[’']?d|finished|apartment|loft|bonus)\b/i.test(n);
+/* The best place in outline g (pixels) for a label of half-size hw by hh, clear of the walls and of the round things in block. room of 1 or more means it fits. */
+function labelSpot(g,mid,hw,hh,block){
+  const pts=g.flatMap((a,i)=>{const b=g[(i+1)%g.length],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.min(hw,hh)*2));return Array.from({length:n},(_,j)=>({x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n,r:4}))}).concat(block);
+  const room=q=>inside(q,g)?Math.min(...pts.map(a=>Math.max((Math.abs(a.x-q.x)-a.r)/hw,(Math.abs(a.y-q.y)-a.r)/hh))):-1;
+  let best=mid,top=room(mid);if(top>=1)return{...best,room:top};
   const xs=g.map(q=>q.x),ys=g.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  for(let i=1;i<20;i++)for(let j=1;j<20;j++){const q={x:x0+(x1-x0)*i/20,y:y0+(y1-y0)*j/20},v=Math.min(room(q),1.3);if(v>top+.02){top=v;best=q}}
-  return best}
+  for(let i=1;i<24;i++)for(let j=1;j<24;j++){const q={x:x0+(x1-x0)*i/24,y:y0+(y1-y0)*j/24},v=Math.min(room(q),1.15);if(v>top+.02){top=v;best=q}}
+  return{...best,room:top}}
 const dirWord=h=>({0:'right',90:'up',180:'left',270:'down'})[Math.round(((h%360)+360)%360)]||'at an angle';
 const fmt=n=>String(Math.round(n*100)/100);
 </script>
@@ -501,8 +503,9 @@ function picture(W,H,o){
   const marks=o.live&&ghost&&!entry?pops(pend):[];
   if(o.live&&focus!==null&&L[focus])pts.splice(0,pts.length,...L.flatMap((T,i)=>i==focus||S.parts[i].from?.p==focus?T.p:[]),...(ghost?[ghost]:[]));
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M)/Math.max(y1-y0,8)),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
-  const X=x=>W/2+(x-mx)*k+vx,Y=y=>H/2-(y-my)*k+vy,f=v=>v.toFixed(1),F=o.font||18;let s='',labels='',hits='',tips='',spots='';
+  const F=o.font||18,rows=o.rows??(L.some((T,i)=>T.closed&&finished(S.parts[i].name))?1:0),low=rows?F*(1.1+2.5*rows):0;
+  const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M-low)/Math.max(y1-y0,8)),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
+  const X=x=>W/2+(x-mx)*k+vx,Y=y=>(H-low)/2-(y-my)*k+vy,f=v=>v.toFixed(1),block=[];let s='',labels='',hits='',tips='',spots='';
   if(o.live){const g=5*k;for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
   const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
   if(o.live&&none&&!ghost){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
@@ -515,11 +518,9 @@ function picture(W,H,o){
       s+=`<path d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="${col}" stroke-width="${picked?7:4.5}" stroke-linecap="round"/>`;
       const key=[at(a),at(b)].sort().join('|');
       if(!seen.has(key)){seen.add(key);const nx=-Math.sin(h*rad)*out,ny=Math.cos(h*rad)*out,off=(F*.95+4)*(uses[key]>1?-1:1);let r=((-h%360)+360)%360;if(r>90&&r<=270)r-=180;
-        labels+=txt(X((a.x+b.x)/2)+nx*off,Y((a.y+b.y)/2)-ny*off,fmt(p.walls[i].len)+"'",col,F,r)}
+        labels+=txt(X((a.x+b.x)/2)+nx*off,Y((a.y+b.y)/2)-ny*off,fmt(p.walls[i].len)+"'",col,F,r);block.push({x:X((a.x+b.x)/2)+nx*off,y:Y((a.y+b.y)/2)-ny*off,r:F*.75})}
       if(o.live)hits+=`<path class="hit" data-p="${pi}" data-w="${i}" d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="transparent" stroke-width="36"/>`;
     }
-    if(tight){if(span('x')>75)labels+=txt(X(T.mid.x),Y(T.mid.y),p.name,c.ink,14)}
-    else if(T.closed){const m=labelSpot(T,Math.max(p.name.length*F*.3,F*3.1)/k,F*1.7/k);labels+=txt(X(m.x),Y(m.y)-F*.6,p.name,c.ink,F)+txt(X(m.x),Y(m.y)+F*.6,`${o.live?T.area.toFixed(1):T.area.toFixed(2)} sq ft`,c.ink,F,0,600)}
     if(!T.closed&&n>1&&o.live&&pi==cur&&!p.cut)s+=`<path d="M${f(X(T.p[n].x))} ${f(Y(T.p[n].y))}L${f(X(T.p[0].x))} ${f(Y(T.p[0].y))}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="3 7"/>`;
     if(!n&&!p.from&&pi!=cur&&pi)return;
     for(let i=0;i<(T.closed?n:n+1);i++){
@@ -529,10 +530,22 @@ function picture(W,H,o){
       const hin=i?T.hs[i-1]:(T.closed?T.hs[n-1]:T.hs[0]??p.first),ho=T.hs[i]??hin;
       let ux=(Math.sin(hin*rad)+Math.sin(ho*rad))*out,uy=-(Math.cos(hin*rad)+Math.cos(ho*rad))*out;const w=Math.hypot(ux,uy)||1;ux/=w;uy/=w;
       const hot=o.live&&(placing||ending&&pi!=cur),sm=tight&&!hot,g=sm?17:24,x=X(q.x)+ux*g,y=Y(q.y)-uy*g;
+      block.push({x,y,r:hot?17:sm?10:13});
       labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="${hot?17:sm?10:13}" fill="${hot?c.laser:c.num}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="${hot?19:sm?13:16}" font-weight="700" text-anchor="middle" dominant-baseline="central">${id}</text>`;
       if(hot){tips+=`<circle class="tip" data-p="${pi}" data-c="${i}" cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="24" fill="transparent"/>`;spots+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`}
     }
   });
+  // names and areas
+  const put=(x,y,p,T,F)=>{labels+=txt(x,y-F*.6,p.name,c.ink,F)+txt(x,y+F*.6,`${T.area.toFixed(o.live?1:2)} sq ft`,c.ink,F,0,600)},root=i=>S.parts[i].from?root(S.parts[i].from.p):i,below=[];
+  const half=(p,F)=>Math.max(p.name.length*F*.29,F*2.9);
+  L.forEach((T,i)=>{const p=S.parts[i];if(!T.closed)return;
+    if(!finished(p.name)){const g=T.p.slice(0,-1).map(q=>({x:X(q.x),y:Y(q.y)})),m={x:X(T.mid.x),y:Y(T.mid.y)};
+      for(const z of[F,F*.78]){const q=labelSpot(g,m,half(p,z),z*1.2,block);if(q.room>=1)return put(q.x,q.y,p,T,z)}
+      if(o.live){const q=labelSpot(g,m,p.name.length*F*.23,F*.45,block);if(q.room>=.9)labels+=txt(q.x,q.y,p.name,c.ink,F*.78);return}}
+    const r=root(i),ys=L.flatMap((U,j)=>root(j)==r?U.p.map(q=>Y(q.y)):[]),xs=T.p.map(q=>X(q.x)),x=(Math.min(...xs)+Math.max(...xs))/2,w=half(p,F)+8;let y=Math.max(...ys)+F*3.1,n=1;
+    while(below.some(b=>Math.abs(b.x-x)<b.w+w&&Math.abs(b.y-y)<F*2.4)){y+=F*2.5;n++}
+    below.push({x,y,w,n});put(x,y,p,T,F)});
+  const need=Math.max(0,...below.map(b=>b.n));if(need>rows&&need<5)return picture(W,H,{...o,rows:need});
   marks.forEach((m,i)=>{const e=A.p[an],x=X(e.x+m.t*Math.cos(pend*rad)),y=Y(e.y+m.t*Math.sin(pend*rad)),on=i==popIx;
     if(on&&m.off>.05)s+=`<path d="M${f(x)} ${f(y)}L${f(X(m.q.x))} ${f(Y(m.q.y))}" stroke="${c.laser}" stroke-width="1.5" stroke-dasharray="2 6"/>`;
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${on?9:6}" fill="${on?c.laser:c.paper}" stroke="${c.laser}" stroke-width="2.5"/>`});
@@ -584,7 +597,7 @@ function render(){
   $('close').textContent=p.cut?'Meet the wall':'Close it';
   $('close').hidden=p.cut?shortfall()===null:!(sel<0&&!placing&&!adding&&p.from&&n>1&&!T.closed&&closer(T).ok&&Math.abs(norm(closer(T).h-T.h))<179);
   $('chips').hidden=!adding&&!placing;
-  if(adding&&!$('other'))$('chips').innerHTML=(cutting?['Garage','Porch','Living area','Unfinished','Crawl space','Storage','Open to below']:['Deck','Porch','Patio','Garage','Level 2','Basement']).map(x=>`<button data-a="${x}">${x}</button>`).join('')+'<input id="other" placeholder="Other name" aria-label="Other name" maxlength="40"><button data-a="">Use name</button>';
+  if(adding&&!$('other'))$('chips').innerHTML=(cutting?['Garage','Porch','Living area','Unfinished','Crawl space','Fin’d Basement','Storage','Open to below']:['Deck','Porch','Patio','Garage','Level 2','Basement']).map(x=>`<button data-a="${x}">${x}</button>`).join('')+'<input id="other" placeholder="Other name" aria-label="Other name" maxlength="40"><button data-a="">Use name</button>';
   else if(placing)$('chips').innerHTML=cutting?'':copies().map(i=>`<button data-copy="${i}">Copy ${esc(S.parts[i].name)}</button>`).join('')+'<button data-free="1">Not attached</button>';else if(!adding)$('chips').innerHTML='';
   $('hint').textContent=hint(T,num);
   $('area').hidden=n<3||p.cut;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
