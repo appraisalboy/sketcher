@@ -726,7 +726,7 @@ function rehome(){const L=lay(),m=S.parts[msel.p].marks[msel.i],q={x:L[msel.p].p
   S.parts[msel.p].marks.splice(msel.i,1);const o=L[t].p[0];(S.parts[t].marks??=[]).push({...m,x:q.x-o.x,y:q.y-o.y});msel={p:t,i:S.parts[t].marks.length-1}}
 function placeMark(e){const b=spot(e),q={x:view.x(b.x),y:view.y(b.y)},t=areaAt(q);if(t<0)return say(lay().some(T=>T.closed)?'Tap inside one of the areas.':'Finish an outline in Walls first.',true);
   snap();const o=lay()[t].p[0];(S.parts[t].marks??=[]).push({...drop,x:Math.round((q.x-o.x)*100)/100,y:Math.round((q.y-o.y)*100)/100});msel={p:t,i:S.parts[t].marks.length-1};say(`${drop.n} added.`);drop=null;save();render()}
-const ROOMS=['Living','Kitchen','Dining','Bedroom','Bath','1/2 Bath','Lndry','Family','Den','Office','Foyer','Closet','Pantry','Bonus','Rec Room','Utility'];
+const ROOMS=['Living','Kitchen','Dining','Bedroom','Bath','1/2 Bath','Lndry','Family','Den','Office','Foyer','Hall','Closet','Pantry','Bonus','Rec Room','Utility'];
 $('palette').innerHTML='<button data-r="Stairs">Stairs</button><button data-r="Fireplace">Fireplace</button><i></i>'+ROOMS.map(x=>`<button data-r="${x}">${x}</button>`).join('')+'<input id="oroom" placeholder="Other room" aria-label="Other room" maxlength="30"><button data-r="">Use name</button>';
 const choose=n=>{msel=null;const same=drop&&drop.n==n;drop=same?null:n=='Stairs'?{k:'stairs',n,rot:0,l:10}:n=='Fireplace'?{k:'fire',n,rot:0}:{k:'room',n};say(same?'Nothing picked.':`${n}.`);render();if(drop)window.scrollTo(0,0)};
 $('palette').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.r||$('oroom').value.trim();if(!n)return say('Type a room name first.',true);if(!b.dataset.r)$('oroom').value='';choose(n)};
