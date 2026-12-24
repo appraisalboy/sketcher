@@ -19,7 +19,7 @@ header,.status,.more{padding-left:max(16px,env(safe-area-inset-left,0px));paddin
 header{display:flex;gap:8px;align-items:center;padding-block:6px}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #name{flex:1;font-size:20px;font-weight:700;border:0;border-bottom:2px solid var(--grid);background:none;height:44px;border-radius:0}
-.tabs{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.tabs button{border-radius:0;background:none;padding:0 14px;font-weight:700}.tabs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.tabs button{border-radius:0;background:none;padding:0 clamp(8px,2vw,14px);font-weight:700}.tabs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #log{position:absolute;inset:0;overflow-y:auto;margin:0;padding:4px 16px;list-style:none;background:var(--paper)}#log button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);padding:10px 0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}#log li{display:flex;align-items:center;border-bottom:1px solid var(--grid)}#log li button{border-bottom:0}#log li .play{flex:none;width:76px;height:52px;padding:0;margin-left:8px;text-align:center;font-weight:700;font-size:17px;color:var(--on);border:2px solid var(--on);border-radius:8px}#log time{display:block;font-size:15px;color:var(--soft)}#log .sel{background:var(--grid)}#log p{font-size:19px;color:var(--soft);max-width:34ch}
 #note{flex:1;height:52px;border:0;border-radius:8px;padding:0 14px;font-size:19px;background:#fffdf2;color:var(--on)}
 .notes .entry{flex-wrap:wrap}.notes #mic{order:-1;flex:1 0 100%;height:84px;font-size:26px}.solid{background:var(--on)!important;color:#fff;border-color:var(--on)!important}
@@ -49,6 +49,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .row .plain{background:none;text-decoration:underline;font-weight:600;padding:0 6px;color:var(--on)}
 .more{padding-block:20px 40px;display:grid;gap:22px}
 h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+#fold,.foldy{display:flex;align-items:center;gap:10px;background:none;padding:0;text-align:left;font-weight:700}#fold{font-size:22px;width:100%}.foldy{font-size:19px;flex:1}
+.tri{width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;flex:none;transition:transform .15s}[aria-expanded=true]>.tri{transform:rotate(90deg)}
+.lite{background:#fff;color:var(--on);border-color:var(--on)}#palette{margin:10px 0 0}#rtop{margin:0;gap:8px}#rtop button{padding:0 11px}#palette button[aria-pressed=true]{background:#b80d1a;border-color:#b80d1a;color:#fff}#palette i{flex-basis:100%;height:0}
+#ask{border:0;border-radius:14px;padding:22px;max-width:min(92vw,400px);background:var(--paper);color:var(--ink)}#ask::backdrop{background:#000a}#ask p{margin:0 0 18px;font-size:20px;font-weight:600}#ask button{flex:1;height:54px;font-size:18px;font-weight:700}#askyes{background:#b80d1a;color:#fff}
+.rooms #stage .mk{cursor:grab}
 #walls ol{list-style:none;margin:0;padding:0}
 #walls li button{width:100%;display:grid;grid-template-columns:5em 1fr auto;gap:10px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--grid);align-items:center;min-height:48px}
 #walls b{font-size:20px}#walls .sel{background:var(--grid)}
@@ -67,7 +72,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 </style>
 </head><body>
 <div class="wrap"><div class="app">
-<header><h1>House wall sketcher</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<header><h1>House wall sketcher</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="tn" aria-pressed="false">Notes</button></div></header>
 <div id="stage"><div id="draw"></div><ol id="log" hidden></ol></div>
 <div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
 <div class="side"><section class="pad" aria-label="Enter walls">
@@ -75,10 +80,13 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div id="wk"><div class="keys" id="keys"></div>
 <div class="row" id="acts1"><span class="two"><button class="line solid" id="add">Add area</button><button class="line solid" id="split">Split area</button><button class="line solid" id="trim">Remove part</button></span><span><button class="plain" id="swap" hidden>Swap names</button><button class="plain" id="point" hidden>Add point</button><button class="plain" id="close" hidden>Close it</button><button class="plain" id="del" hidden>Delete wall</button><button class="plain" id="cancel" hidden>Cancel</button></span></div>
 <div class="chips" id="chips" hidden></div></div>
+<div id="rk" hidden>
+<div class="row" id="rtop"><span class="two"><button class="line solid" data-k="fit">Fit</button><button class="line solid" data-k="undo">Undo</button><button class="line solid" data-k="redo">Redo</button></span><span class="two" id="mkacts" hidden><button class="line lite" data-m="turn">Turn</button><button class="line lite" data-m="less">Shorter</button><button class="line lite" data-m="more">Longer</button><button class="line lite" data-m="drop">Delete</button></span></div>
+<div class="chips" id="palette"></div></div>
 <div id="nk" class="row" hidden><button class="line solid" id="addnote">Add note</button><span><button class="plain" id="ndel" hidden>Delete note</button><button class="plain" id="ncancel" hidden>Cancel</button></span></div>
 </section>
 <section class="more">
-<div><h2>Walls</h2><p class="note">Tap a wall here or on the sketch to change it. To line up with a corner instead of measuring, tap an arrow with no length, tap it again to go farther, then tap Enter.</p><div id="walls"></div></div>
+<div><button id="fold" aria-expanded="false" aria-controls="wallbox"><span class="tri" aria-hidden="true"></span>Areas and walls</button><div id="wallbox" hidden><p class="note">Tap a wall here or on the sketch to change it. To line up with a corner instead of measuring, tap an arrow with no length, tap it again to go farther, then tap Enter.</p><div id="walls"></div></div></div>
 <div><label class="check"><input type="checkbox" id="nums" checked>Show corner numbers</label>
 <label class="check"><input type="checkbox" id="aloud" checked>Say split results out loud</label>
 <label class="check"><input type="checkbox" id="headset">Use the headset mic</label><p class="angle" id="hsnote" aria-live="polite">Off. The first time you check this, it downloads about 90 MB, so do it on Wi-Fi.</p>
@@ -87,9 +95,10 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="remove">Delete sketch</button><button class="line" id="new">New sketch</button></div><p id="saved"></p></div>
 <div><h2>Using the laser</h2><p>Turn the laser on and press its right arrow (+) to turn on its Bluetooth. Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
-<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
+<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
+<dialog id="ask" aria-labelledby="askq"><p id="askq"></p><div class="two"><button id="askyes">Delete</button><button id="askno" class="line">Keep it</button></div></dialog>
 <script>
 /* Recordings of spoken notes, kept on this device only. */
 window.clips=(()=>{
@@ -322,15 +331,15 @@ const KEY='wall-sketcher';
 const area0=()=>({name:'Level 1',from:null,first:0,walls:[]});
 const fresh=()=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',parts:[area0()],updated:0});
 const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){v.parts=[{...area0(),first:v.first=='left'?180:0,walls:v.walls||[]}];delete v.walls;delete v.first}return v};
-let S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,cutting=false,ptWall=null,swap=null,trim=false,done='',focus=null,V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=o.mode=='notes'?'notes':'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
+let S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,cutting=false,ptWall=null,swap=null,trim=false,done='',focus=null,drop=null,msel=null,view=null,openWalls=false,openParts=new Set(),V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=/^(notes|rooms)$/.test(o.mode)?o.mode:'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
 const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':''};
 function beep(ok,force){if(!(live||force)||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.4))}
 const P=()=>S.parts[cur],lay=()=>{const L=layout(S.parts);giveNumbers(S,L);return L},any=()=>S.parts.some(p=>p.walls.length);
 const state=()=>JSON.stringify({parts:S.parts,next:S.next,cur,pend,held});
 const restore=j=>{const o=JSON.parse(j);S.parts=o.parts;S.next=o.next;cur=o.cur;pend=o.pend;held=o.held;popIx=-1};
 const snap=()=>{past.push(state());if(past.length>200)past.shift();future=[]};
-const calm=()=>{popIx=-1;cutting=false;trim=false;ptWall=null;swap=null;sel=-1;entry='';placing=null;adding=false};
+const calm=()=>{popIx=-1;drop=msel=null;cutting=false;trim=false;ptWall=null;swap=null;sel=-1;entry='';placing=null;adding=false};
 function undo(){if(!past.length){say('Nothing to undo.');return false}future.push(state());restore(past.pop());calm();say('Took back the last step.');save(true);return true}
 function redo(){if(!future.length){say('Nothing to redo.');return false}past.push(state());restore(future.pop());calm();say('Put it back.');save(true);return true}
 
@@ -369,17 +378,18 @@ function finishCut(){ // after each piece of a dividing line: '' if fine, else w
   if(t!==undefined&&len>t+1)return`That goes past the wall. It’s ${fmt(t)} ft to the wall.`;
   if(!near(b,{x:a.x+t*Math.cos(T.hs[n-1]*rad),y:a.y+t*Math.sin(T.hs[n-1]*rad)}))return'';
   const{A,B}=cutArea(L[H.i],S.parts[H.i].walls,T.p,w,S.parts[H.i].ids,P().ids),old=S.parts[H.i],nm=P().name;
+  const base=L[H.i].p[0],was=(old.marks||[]).map(m=>({...m,x:m.x+base.x,y:m.y+base.y})),from0=(v,ms)=>ms.map(m=>({...m,x:m.x-v[0].x,y:m.y-v[0].y}));
   const spots=S.parts.map((q,i)=>q.from&&q.from.p==H.i&&i!=me?L[i].p[0]:null);
   if(P().trim){
     const size=v=>Math.abs(v.reduce((t,q,i)=>{const z=v[(i+1)%v.length];return t+q.x*z.y-z.x*q.y},0))/2,big=size(A)<size(B)?B:A,gone=Math.min(size(A),size(B));
     if(big==B&&old.from)return`That would remove the corner where ${old.name} attaches. Delete ${old.name} and draw it again instead.`;
     const at=spots.map(q=>q&&big.findIndex(v=>near(v,q))),k=at.findIndex(c=>c!==null&&c<0);if(k>=0)return`${S.parts[k].name} is attached to that piece. Delete ${S.parts[k].name} first.`;
-    S.parts[H.i]={...old,...toWalls(big),ids:big.map(q=>q.id||null)};at.forEach((c,i)=>{if(c!==null)S.parts[i].from={p:H.i,c}});
+    S.parts[H.i]={...old,...toWalls(big),ids:big.map(q=>q.id||null),marks:from0(big,was.filter(m=>!inside(m,big==A?B:A)))};at.forEach((c,i)=>{if(c!==null)S.parts[i].from={p:H.i,c}});
     S.parts.splice(me,1);cur=H.i;const ends=[T.p[0],T.p[n]].map(q=>big.findIndex(v=>near(v,q)));straighten(cur,ends);
     pend=held=null;popIx=-1;done=`Removed ${gone.toFixed(1)} sq ft. ${old.name} is now ${lay()[cur].area.toFixed(1)} sq ft.`;return'';
   }
-  S.parts[H.i]={...old,...toWalls(A),ids:A.map(q=>q.id||null)};
-  S.parts[me]={name:nm,from:{p:H.i,c:A.findIndex(q=>near(q,T.p[0]))},...toWalls(B),ids:B.map(q=>q.id||null)};
+  S.parts[H.i]={...old,...toWalls(A),ids:A.map(q=>q.id||null),marks:from0(A,was.filter(m=>!inside(m,B)))};
+  S.parts[me]={name:nm,from:{p:H.i,c:A.findIndex(q=>near(q,T.p[0]))},...toWalls(B),ids:B.map(q=>q.id||null),marks:from0(B,was.filter(m=>inside(m,B)))};
   spots.forEach((q,i)=>{if(!q)return;const k=A.findIndex(v=>near(v,q));S.parts[i].from=k>=0?{p:H.i,c:k}:{p:me,c:B.findIndex(v=>near(v,q))}});
   const M=lay();swap=[H.i,me];if(M[H.i].area<M[me].area){S.parts[H.i].name=nm;S.parts[me].name=old.name;cur=H.i}
   pend=held=null;popIx=-1;return'';
@@ -390,6 +400,7 @@ function straighten(i,only){
   const keep=[...Array(n).keys()].filter(c=>only&&!only.includes(c)||used(c)||c==0&&p.from||Math.abs(norm(T.hs[c]-T.hs[(c+n-1)%n]))>.01);
   if(keep.length==n||keep.length<3)return;
   const v=keep.map((c,j)=>{let len=0,calc=false;for(let k=c;k!=keep[(j+1)%keep.length];k=(k+1)%n){len+=p.walls[k].len;calc||=!!p.walls[k].calc}return{...T.p[c],w:{len:Math.round(len*1e4)/1e4,calc}}});
+  const z=T.p[keep[0]];if(p.marks)p.marks=p.marks.map(m=>({...m,x:m.x-z.x+T.p[0].x,y:m.y-z.y+T.p[0].y}));
   Object.assign(p,toWalls(v));p.ids=(p.ids||[]).length?keep.map(c=>p.ids[c]):[];S.parts.forEach(q=>{if(q.from&&q.from.p==i)q.from.c=keep.indexOf(q.from.c)});
 }
 function copyArea(name,i){snap();const o=S.parts[i];S.parts.push({name:name.slice(0,40),from:null,first:o.first,walls:o.walls.map(w=>({...w}))});cur=S.parts.length-1;focus=cur;V={z:1,x:0,y:0};straighten(cur);pend=held=null;calm();
@@ -490,9 +501,13 @@ function addArea(name,from,cut,kept){if(!kept)snap();S.parts.push({name:name.sli
   say(cut?`${S.parts[cur].trim?'The cut':'Dividing line'} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Tap the corner it runs to, or use the arrows.`:from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow.`:`${name}. Enter a length and an arrow.`);save(true);render()}
 const wallEnd=far=>{const p=ptWall.p,n=S.parts[p].walls.length;return{p,c:far?(lay()[p].closed?(ptWall.i+1)%n:ptWall.i+1):ptWall.i}};
 function askPoint(p,i){const num=numberer(S.parts,lay());ptWall={p,i};entry='';say(placing?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
+let yes=null;
+$('askyes').onclick=()=>{$('ask').close();yes?.()};$('askno').onclick=()=>$('ask').close();$('ask').onclick=e=>{if(e.target==$('ask'))$('ask').close()};$('ask').onclose=()=>setTimeout(()=>yes=null);
+function askDrop(i){if(S.parts.some(p=>p.from?.p==i))return dropArea(i);const p=S.parts[i],T=lay()[i],n=p.marks?.length;
+  $('askq').textContent=`Delete ${p.cut?'the dividing line':p.name}${T.closed?` (${T.area.toFixed(1)} sq ft)`:''}${n?` and its ${n} label${n>1?'s':''}`:''}?`;yes=()=>dropArea(i);$('ask').showModal();$('askno').focus()}
 function dropArea(i){
   if(S.parts.some(p=>p.from?.p==i))return say(`Something is attached to ${S.parts[i].name}. Delete that first.`,true);
-  snap();const n=S.parts[i].name;S.parts.splice(i,1);focus=null;S.parts.forEach(p=>{if(p.from&&p.from.p>i)p.from.p--});cur=Math.min(cur>i?cur-1:cur,S.parts.length-1);pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
+  snap();const n=S.parts[i].name;S.parts.splice(i,1);focus=null;openParts.clear();S.parts.forEach(p=>{if(p.from&&p.from.p>i)p.from.p--});cur=Math.min(cur>i?cur-1:cur,S.parts.length-1);pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
 
 function picture(W,H,o){
   const c=o.c,L=lay(),num=numberer(S.parts,L),A=L[cur],ap=P(),an=ap.walls.length,none=!any();
@@ -503,10 +518,10 @@ function picture(W,H,o){
   const marks=o.live&&ghost&&!entry?pops(pend):[];
   if(o.live&&focus!==null&&L[focus])pts.splice(0,pts.length,...L.flatMap((T,i)=>i==focus||S.parts[i].from?.p==focus?T.p:[]),...(ghost?[ghost]:[]));
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const F=o.font||18,rows=o.rows??(L.some((T,i)=>T.closed&&finished(S.parts[i].name))?1:0),low=rows?F*(1.1+2.5*rows):0;
-  const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M-low)/Math.max(y1-y0,8)),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
+  const F=o.font||18,rows=o.rows??(L.some((T,i)=>T.closed&&finished(S.parts[i].name))?1:0),low=rows?Math.min(F*(1.1+2.5*rows),H*.45):0;
+  const M=o.m||(H<420?42:54),z=o.live?V.z:1,k=z*Math.max(.4,Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M-low)/Math.max(y1-y0,8))),mx=(x0+x1)/2,my=(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
   const X=x=>W/2+(x-mx)*k+vx,Y=y=>(H-low)/2-(y-my)*k+vy,f=v=>v.toFixed(1),block=[];let s='',labels='',hits='',tips='',spots='';
-  if(o.live){const g=5*k;for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
+  if(o.live){const g=5*k*Math.max(1,Math.ceil(12/(5*k)));for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
   const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
   if(o.live&&none&&!ghost){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
   L.forEach((T,i)=>{const n=S.parts[i].walls.length;if(T.closed)s+=`<path d="M${T.p.slice(0,n).map(p=>f(X(p.x))+' '+f(Y(p.y))).join('L')}Z" fill="${c.fill}"/>`});
@@ -535,6 +550,20 @@ function picture(W,H,o){
       if(hot){tips+=`<circle class="tip" data-p="${pi}" data-c="${i}" cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="24" fill="transparent"/>`;spots+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`}
     }
   });
+  // rooms, stairs and fireplaces
+  if(o.live)view={x:px=>(px-W/2-vx)/k+mx,y:py=>my-(py-(H-low)/2-vy)/k};
+  const rooming=o.live&&mode=='rooms';let grabs='';
+  L.forEach((T,pi)=>(S.parts[pi].marks||[]).forEach((m,mi)=>{
+    const x=X(T.p[0].x+m.x),y=Y(T.p[0].y+m.y),on=rooming&&msel&&msel.p==pi&&msel.i==mi,col=on?c.laser:c.ink;let hw,hh;
+    if(m.k=='room'){const z=F*.82;hw=Math.max(m.n.length*z*.27,z*.8);hh=z*.6;labels+=txt(x,y,m.n,col,z,0,600);for(let i=-2;i<=2;i++)block.push({x:x+hw*i/2,y,r:hh})}
+    else{const[w,h]=m.k=='stairs'?[3,m.l||10]:[5,2],flip=m.rot%180!=0;let d=`M${f(-w/2*k)} ${f(-h/2*k)}h${f(w*k)}v${f(h*k)}h${f(-w*k)}Z`;
+      if(m.k=='stairs')for(let i=1,n=Math.round(h/.9);i<n;i++)d+=`M${f(-w/2*k)} ${f((-h/2+h*i/n)*k)}h${f(w*k)}`;
+      else d+=`M${f(-1.7*k)} ${f(1*k)}L${f(-1.1*k)} ${f(-.35*k)}H${f(1.1*k)}L${f(1.7*k)} ${f(1*k)}`;
+      s+=`<path d="${d}" transform="translate(${f(x)} ${f(y)}) rotate(${m.rot||0})" fill="${m.k=='stairs'?'none':c.paper}" stroke="${col}" stroke-width="${on?2.5:1.6}" stroke-linejoin="round"/>`;
+      hw=(flip?h:w)*k/2;hh=(flip?w:h)*k/2;const n=Math.max(1,Math.round(Math.max(hw,hh)/Math.min(hw,hh)));for(let i=0;i<n;i++){const t=n>1?-1+(2*i+1)/n:0;block.push({x:x+(hw>hh?t*hw:0),y:y+(hw>hh?0:t*hh),r:Math.min(hw,hh)})}}
+    if(on)s+=`<rect x="${f(x-hw-7)}" y="${f(y-hh-7)}" width="${f(2*hw+14)}" height="${f(2*hh+14)}" rx="6" stroke="${c.laser}" stroke-width="2" stroke-dasharray="5 5"/>`;
+    if(rooming){const a=Math.max(hw+6,24),b=Math.max(hh+6,22);grabs+=`<rect class="mk" data-mark="${pi},${mi}" x="${f(x-a)}" y="${f(y-b)}" width="${f(2*a)}" height="${f(2*b)}" fill="transparent"/>`}}));
+  if(rooming)hits=tips=spots='';
   // names and areas
   const put=(x,y,p,T,F)=>{labels+=txt(x,y-F*.6,p.name,c.ink,F)+txt(x,y+F*.6,`${T.area.toFixed(o.live?1:2)} sq ft`,c.ink,F,0,600)},root=i=>S.parts[i].from?root(S.parts[i].from.p):i,below=[];
   const half=(p,F)=>Math.max(p.name.length*F*.29,F*2.9);
@@ -550,10 +579,10 @@ function picture(W,H,o){
     if(on&&m.off>.05)s+=`<path d="M${f(x)} ${f(y)}L${f(X(m.q.x))} ${f(Y(m.q.y))}" stroke="${c.laser}" stroke-width="1.5" stroke-dasharray="2 6"/>`;
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${on?9:6}" fill="${on?c.laser:c.paper}" stroke="${c.laser}" stroke-width="2.5"/>`});
   if(ghost){const e=A.p[an];s+=`<path d="M${f(X(e.x))} ${f(Y(e.y))}L${f(X(ghost.x))} ${f(Y(ghost.y))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="4 9" stroke-linecap="round"/>`;if(ghost.l)labels+=txt(X((e.x+ghost.x)/2),Y((e.y+ghost.y)/2),fmt(ghost.l)+"'",c.laser,F)}
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}${tips}${spots}</svg>`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}${tips}${spots}${grabs}</svg>`;
 }
 const C={paper:'var(--paper)',grid:'var(--grid)',ink:'var(--ink)',soft:'var(--soft)',laser:'var(--laser)',fill:'color-mix(in srgb,var(--tape) 22%,transparent)',num:'var(--ink)',numt:'var(--paper)'};
-const draw=()=>{const b=$('stage');if(b.clientWidth)$('draw').innerHTML=picture(b.clientWidth,b.clientHeight,{live:true,nums:$('nums').checked,c:C})};
+const draw=()=>{const b=$('stage');if(b.clientWidth)$('draw').innerHTML=picture(b.clientWidth,b.clientHeight,{live:true,nums:$('nums').checked&&mode!='rooms',c:C})};
 const closer=T=>{const h=Math.atan2(T.gy,T.gx)/rad;return{h,ok:Math.abs(h/45-Math.round(h/45))<.01}};
 function hint(T,num){
   const p=P(),n=p.walls.length;
@@ -578,16 +607,23 @@ function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date
   notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true)}
 function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
-function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':'Walls mode.');local();render()}
+function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Rooms and symbols.':'Walls mode.');local();render()}
 function renderNotes(){
-  const on=mode=='notes',v=mine();document.body.classList.toggle('notes',on);
-  $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',!on);
-  $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
+  const on=mode=='notes',rm=mode=='rooms',v=mine();document.body.classList.toggle('notes',on);document.body.classList.toggle('rooms',rm);
+  $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',mode=='walls');$('tr').setAttribute('aria-pressed',rm);$('rk').hidden=!rm;
+  $('log').hidden=!on;$('entry').hidden=on;$('note').hidden=!on;$('wk').hidden=on||rm;$('nk').hidden=!on;$('ndel').hidden=$('ncancel').hidden=!nsel;$('addnote').textContent=nsel?'Save change':'Add note';
   $('log').innerHTML=v.length?v.map(([id,n])=>`<li><button data-n="${esc(id)}" class="${id==nsel?'sel':''}"><time>${esc(clock(n.start))}</time>${esc(n.text)}</button>${n.clip?`<button class="play" data-play="${esc(id)}" aria-label="${playing==id?'Stop':'Play'} the recording of this note">${playing==id?'Stop':'Play'}</button>`:''}</li>`).join(''):'<li><p>No notes yet. Say something like “living room, from the front door,” then take the photos.</p></li>';
+  if(rm){
+    const m=msel&&S.parts[msel.p]?.marks?.[msel.i];$('area').hidden=true;$('entry').classList.add('empty');
+    $('entry').textContent=drop?`Tap where the ${drop.n.toLowerCase()} goes`:m?`${m.n} selected`:'Pick a room or symbol';
+    $('hint').textContent=drop?'Tap inside an area on the sketch.':m?'Drag it to move it.'+(m.k=='room'?'':' Turn rotates it.'):'Pick one below, then tap the sketch. Tap one already there to change it.';
+    $('mkacts').hidden=!m;if(m)$('mkacts').querySelectorAll('button').forEach(b=>b.hidden=b.dataset.m=='turn'?m.k=='room':/less|more/.test(b.dataset.m)?m.k!='stairs':false);
+    $('palette').querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',!!drop&&drop.n==b.dataset.r));
+  }
   if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved.';$('area').hidden=true}
   mic();
 }
-function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':'Speak'}
+function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':mode=='rooms'?'Speak a note':'Speak'}
 function render(){
   const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
   $('entry').textContent=entry||(sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing?'Pick a corner':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?p.name+', in feet':'First wall, in feet'):T.closed?'Outline closed':'Next wall');
@@ -602,7 +638,8 @@ function render(){
   $('hint').textContent=hint(T,num);
   $('area').hidden=n<3||p.cut;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
   $('area').style.fontSize=T.closed?'':'16px';
-  $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3>${q.cut?'Dividing line':esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft':''}</h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${pi?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol>${q.walls.map((w,i)=>`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${num(pi,i)} to ${num(pi,i+1)}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span>${w.calc?' lined up':''}</span><b>${fmt(w.len)} ft</b></button></li>`).join('')}</ol>`).join('');
+  $('fold').setAttribute('aria-expanded',openWalls);$('wallbox').hidden=!openWalls;
+  $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3><button class="foldy" data-fold="${pi}" aria-expanded="${openParts.has(pi)}"><span class="tri" aria-hidden="true"></span>${q.cut?'Dividing line':esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft':''}</button></h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${pi?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol${openParts.has(pi)?'':' hidden'}>${q.walls.map((w,i)=>`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${num(pi,i)} to ${num(pi,i+1)}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span>${w.calc?' lined up':''}</span><b>${fmt(w.len)} ft</b></button></li>`).join('')}</ol>`).join('');
   if(document.activeElement!=$('name'))$('name').value=S.name;
   draw();renderNotes();
 }
@@ -642,14 +679,14 @@ function key(k){
 $('keys').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
 $('angle').onchange=render;
 document.addEventListener('keydown',e=>{ // keyboard, or a laser in keyboard mode
-  if(mode=='notes'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.target.type!='checkbox')return;
+  if(mode!='walls'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.target.type!='checkbox')return;
   const a={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'}[e.key];
   if(a){e.preventDefault();key(a)}
   else if(e.key=='Enter'&&entry){e.preventDefault();inches();submit(true)}
   else if(e.key=='Backspace'){e.preventDefault();key('back')}
   else if(e.key.length==1&&(e.key!=' '||entry)&&/[\w.'"\/ ]/.test(e.key)){e.preventDefault();if(entry.length<40)entry+=e.key;render()}
 });
-$('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');
+$('tw').onclick=()=>setMode('walls');$('tn').onclick=()=>setMode('notes');$('tr').onclick=()=>{setMode('rooms');if(!lay().some(T=>T.closed))say('Finish an outline in Walls first, then add rooms.',true)};
 let playing=null,player=null;
 function hush(){if(player){player.onended=player.onerror=null;player.pause();URL.revokeObjectURL(player.src);player=null}playing=null;setTimeout(()=>{if(!playing)window.sketchPlaying=false},400)}
 async function play(id){const same=playing==id;hush();if(same)return render();
@@ -667,16 +704,44 @@ const fingers=new Map();let moved=false,grip=null;const box=$('draw');
 const zoomAt=(f,x,y)=>{const z=Math.min(12,Math.max(.4,V.z*f));f=z/V.z;const cx=x-box.clientWidth/2,cy=y-box.clientHeight/2;V={z,x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f}};
 const spot=e=>{const b=box.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
 const hold=()=>{const v=[...fingers.values()],x=v.reduce((t,q)=>t+q.x,0)/v.length,y=v.reduce((t,q)=>t+q.y,0)/v.length;return{x,y,d:v.length>1?Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y):0}};
-box.onpointerdown=e=>{if(!fingers.size)moved=false;fingers.set(e.pointerId,spot(e));grip=hold()};
-box.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,spot(e));const g=hold();
+let dragged=null; // the label being dragged
+const markAt=e=>{const t=e.target.closest?.('[data-mark]');if(!t)return null;const[p,i]=t.dataset.mark.split(',').map(Number);return{p,i}};
+box.onpointerdown=e=>{
+  if(mode=='rooms'&&!drop&&!fingers.size){const m=markAt(e);if(m){const q=spot(e),v=S.parts[m.p].marks[m.i];moved=false;dragged={...m,id:e.pointerId,q,dx:view.x(q.x)-v.x,dy:view.y(q.y)-v.y};return}}
+  if(dragged)return;if(!fingers.size)moved=false;fingers.set(e.pointerId,spot(e));grip=hold()};
+box.onpointermove=e=>{
+  if(dragged){if(e.pointerId!=dragged.id)return;const q=spot(e);
+    if(!moved){if(Math.hypot(q.x-dragged.q.x,q.y-dragged.q.y)<6)return;moved=true;snap();msel={p:dragged.p,i:dragged.i};try{box.setPointerCapture(e.pointerId)}catch{}}
+    const v=S.parts[dragged.p].marks[dragged.i];v.x=Math.round((view.x(q.x)-dragged.dx)*100)/100;v.y=Math.round((view.y(q.y)-dragged.dy)*100)/100;return draw()}
+  if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,spot(e));const g=hold();
   if(!moved){if(Math.hypot(g.x-grip.x,g.y-grip.y)<8&&Math.abs(g.d-grip.d)<8)return;moved=true;for(const i of fingers.keys())try{box.setPointerCapture(i)}catch{}}
   V.x+=g.x-grip.x;V.y+=g.y-grip.y;if(g.d&&grip.d)zoomAt(g.d/grip.d,g.x,g.y);grip=g;draw()};
-box.onpointerup=box.onpointercancel=e=>{fingers.delete(e.pointerId);if(fingers.size)grip=hold()};
+box.onpointerup=box.onpointercancel=e=>{
+  if(dragged){if(e.pointerId!=dragged.id)return;dragged=null;if(moved){rehome();say(`${S.parts[msel.p].marks[msel.i].n} moved.`);save();render()}return}
+  fingers.delete(e.pointerId);if(fingers.size)grip=hold()};
 box.addEventListener('wheel',e=>{e.preventDefault();const q=spot(e);zoomAt(Math.exp(-e.deltaY/400),q.x,q.y);draw()},{passive:false});
-box.onclick=e=>{if(moved)return;let d=e.target.dataset||{};
+/* A label dragged into another area belongs to that area from then on. */
+const areaAt=q=>{const L=lay();return S.parts.findIndex((p,i)=>L[i].closed&&!p.cut&&inside(q,L[i].p.slice(0,-1)))};
+function rehome(){const L=lay(),m=S.parts[msel.p].marks[msel.i],q={x:L[msel.p].p[0].x+m.x,y:L[msel.p].p[0].y+m.y},t=areaAt(q);if(t<0||t==msel.p)return;
+  S.parts[msel.p].marks.splice(msel.i,1);const o=L[t].p[0];(S.parts[t].marks??=[]).push({...m,x:q.x-o.x,y:q.y-o.y});msel={p:t,i:S.parts[t].marks.length-1}}
+function placeMark(e){const b=spot(e),q={x:view.x(b.x),y:view.y(b.y)},t=areaAt(q);if(t<0)return say(lay().some(T=>T.closed)?'Tap inside one of the areas.':'Finish an outline in Walls first.',true);
+  snap();const o=lay()[t].p[0];(S.parts[t].marks??=[]).push({...drop,x:Math.round((q.x-o.x)*100)/100,y:Math.round((q.y-o.y)*100)/100});msel={p:t,i:S.parts[t].marks.length-1};say(`${drop.n} added.`);drop=null;save();render()}
+const ROOMS=['Living','Kitchen','Dining','Bedroom','Bath','1/2 Bath','Lndry','Family','Den','Office','Foyer','Closet','Pantry','Bonus','Rec Room','Utility'];
+$('palette').innerHTML='<button data-r="Stairs">Stairs</button><button data-r="Fireplace">Fireplace</button><i></i>'+ROOMS.map(x=>`<button data-r="${x}">${x}</button>`).join('')+'<input id="oroom" placeholder="Other room" aria-label="Other room" maxlength="30"><button data-r="">Use name</button>';
+const choose=n=>{msel=null;const same=drop&&drop.n==n;drop=same?null:n=='Stairs'?{k:'stairs',n,rot:0,l:10}:n=='Fireplace'?{k:'fire',n,rot:0}:{k:'room',n};say(same?'Nothing picked.':`${n}.`);render();if(drop)window.scrollTo(0,0)};
+$('palette').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.r||$('oroom').value.trim();if(!n)return say('Type a room name first.',true);if(!b.dataset.r)$('oroom').value='';choose(n)};
+$('oroom').onkeydown=e=>{if(e.key=='Enter'&&e.target.value.trim()){e.preventDefault();const n=e.target.value.trim();e.target.value='';e.target.blur();choose(n)}};
+$('rk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)return key(b.dataset.k);const a=b.dataset.m,m=a&&msel&&S.parts[msel.p].marks[msel.i];if(!m)return;snap();
+  if(a=='turn')m.rot=((m.rot||0)+90)%360;else if(a=='less')m.l=Math.max(3,m.l-1);else if(a=='more')m.l=Math.min(24,m.l+1);else{S.parts[msel.p].marks.splice(msel.i,1);msel=null;say(`${m.n} deleted. Undo brings it back.`)}
+  if(/less|more/.test(a))say(`Stairs, ${m.l} ft long.`);save();render()});
+box.onclick=e=>{if(moved)return;
+  if(mode=='rooms'){if(drop)return placeMark(e);const m=markAt(e);msel=m;if(m)say(S.parts[m.p].marks[m.i].n+'.');return render()}
+  let d=e.target.dataset||{};
   if(d.c!==undefined){let best=1e9;box.querySelectorAll('.tip,.spot').forEach(t=>{const b=t.getBoundingClientRect(),m=Math.hypot(b.x+b.width/2-e.clientX,b.y+b.height/2-e.clientY);if(m<best){best=m;d=t.dataset}})}
   if(placing){if(d.c!==undefined)addArea(placing,{p:+d.p,c:+d.c},cutting);else if(d.w!==undefined)askPoint(+d.p,+d.w)}else if(P().cut&&sel<0){if(d.c!==undefined)cutTo(lay()[+d.p].p[+d.c])}else if(d.w!==undefined)pick(+d.p,+d.w)};
-$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(placing&&d.w!==undefined)return askPoint(+d.p,+d.w);if(d.go!==undefined){calm();cur=+d.go;pend=held=null;say(`Drawing ${P().name}.`);render()}else if(d.drop!==undefined)dropArea(+d.drop);else pick(+d.p,+d.w)};
+try{openWalls=localStorage.getItem('sketch-walls')=='true'}catch{}
+$('fold').onclick=()=>{openWalls=!openWalls;try{localStorage.setItem('sketch-walls',openWalls)}catch{}render()};
+$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.fold!==undefined){const i=+d.fold;openParts.has(i)?openParts.delete(i):openParts.add(i);return render()}if(placing&&d.w!==undefined)return askPoint(+d.p,+d.w);if(d.go!==undefined){calm();cur=+d.go;pend=held=null;say(`Drawing ${P().name}.`);render()}else if(d.drop!==undefined)askDrop(+d.drop);else pick(+d.p,+d.w)};
 $('add').onclick=()=>{if(!any())return say('Draw the first outline before you add to it.',true);calm();pend=held=null;adding=true;say('What are you adding?');render();showChips()};
 $('trim').onclick=()=>{if(!lay().some(T=>T.closed))return say('Finish the outline first, then you can take a piece off.',true);calm();pend=held=null;cutting=trim=true;placing='Cut';say('Where does the cut start? The smaller piece gets removed.');render()};
 $('split').onclick=()=>{if(!lay().some(T=>T.closed))return say('Finish the outline first, then you can split it.',true);calm();pend=held=null;adding=cutting=true;say('What are you separating?');render();showChips()};
@@ -724,8 +789,9 @@ $('list').onchange=e=>{if(all[e.target.value])open(all[e.target.value])};
 $('remove').onclick=async()=>{const b=$('remove');if(!armed){armed=true;b.textContent='Tap again to delete';setTimeout(()=>{armed=false;b.textContent='Delete sketch'},4000);return}
   armed=false;b.textContent='Delete sketch';const id=S.id;for(const[n,x]of mine()){if(x.clip)clips.drop(n);delete notes[n];dirtyN.delete(n);delN.add(n)}delete all[id];dirty.delete(id);const v=Object.values(all).sort((a,b)=>b.updated-a.updated);open(v[0]||fresh());
   try{if(db)await db.doc('sketches/'+id).delete();flush();$('saved').textContent='Sketch deleted.'}catch{$('saved').textContent='Couldn’t delete it from your account. Try again when you’re online.'}};
+const roomLine=p=>{const c={};for(const m of p.marks||[])c[m.n]=(c[m.n]||0)+1;const v=Object.entries(c).map(([n,k])=>k>1?`${n} x${k}`:n);return v.length?`\nRooms and symbols: ${v.join(', ')}`:''};
 function summary(){const L=lay(),num=numberer(S.parts,L);
-  return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}${w.calc?' (lined up on the sketch, not measured)':''}`).join('\n')+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
+  return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}${w.calc?' (lined up on the sketch, not measured)':''}`).join('\n')+roomLine(p)+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
 $('copy').onclick=async()=>{if(!any())return say('No walls to copy yet.',true);
   try{await navigator.clipboard.writeText(summary());say('Measurements copied.')}catch{say('This browser wouldn’t copy them.',true)}};
 async function shot(){
@@ -748,6 +814,7 @@ $('send').onclick=async()=>{
 };
 let shotBy=false; // the number in the box came from the laser
 window.laserReading=feet=>{
+  if(mode=='rooms')return say(`Laser: ${feet.toFixed(2)} ft. Tap Walls to draw with it.`);
   if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft`,Date.now(),'laser');return render()}
   if(ptWall){entry=fmt(Math.round(feet*100)/100);shotBy=true;say(`Laser: ${entry} ft. Tap Enter to put the point there.`);return render()}
   if(placing||adding)return say('Pick where the new area starts first, then shoot again.',true);
@@ -767,11 +834,11 @@ function heard(text){
   const cmd=text.toLowerCase().replace(/[^a-z ]/g,'').trim();
   if(/^(start|go to|switch to|back to)( the)? (notes?|walls?)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':'walls');beep(true);return}
   const cw=connectWords(text);
-  if(cw){if(mode=='notes')setMode('walls');const ok=splitBetween(cw.a,cw.b,cw.name);render();if(ok&&!cw.name)$('msg').textContent+=' Say “call it garage” to name it.';beep(ok);aloud($('msg').textContent);return}
+  if(cw){if(mode!='walls')setMode('walls');const ok=splitBetween(cw.a,cw.b,cw.name);render();if(ok&&!cw.name)$('msg').textContent+=' Say “call it garage” to name it.';beep(ok);aloud($('msg').textContent);return}
   const nw=mode=='walls'&&text.match(/^(?:call|name) (?:it|that)(?: the| a| an)? (.+)$/i);
   if(nw){snap();P().name=title(nw[1]);say(`Named ${P().name}.`);beep(true);save(true);render();return}
   if(cmd=='swap names'&&swap){$('swap').click();beep(true);aloud($('msg').textContent);return}
-  if(mode=='notes'){
+  if(mode!='walls'){
     if(cmd=='scratch that'){const l=mine()[0];if(l){dropNote(l[0]);say(`Removed: “${l[1].text}”`)}else say('No note to remove.',true)}
     else addNote(text,start,'spoken');
     return render();
