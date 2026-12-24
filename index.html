@@ -84,7 +84,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="remove">Delete sketch</button><button class="line" id="new">New sketch</button></div><p id="saved"></p></div>
-<div><h2>Using the laser</h2><p>Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
+<div><h2>Using the laser</h2><p>Turn the laser on and press its right arrow (+) to turn on its Bluetooth. Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
 <div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Undo” and “redo.” Say them by themselves.</p><p>“Start notes” and “back to walls” switch between the two.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
@@ -582,7 +582,7 @@ function decodeLaser(b){
   return b[3]==0x06||b[3]==0x0A?{feet:m*3.280839895}:{mode:1}; // 06 single length, 0A continuous
 }
 {
-const btn=document.getElementById('laser'),tell=(m,b)=>window.laserSay(m,b);let dev=null,on=false,busy=false,again=null,tries=0;
+const btn=document.getElementById('laser'),tell=(m,b)=>window.laserSay(m,b);let dev=null,on=false,busy=false,again=null,tries=0,all=false;
 const show=t=>{btn.textContent=t;btn.classList.toggle('on',on)};
 const got=e=>{const v=e.target.value,r=decodeLaser(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(!r)return;if(r.mode)tell('The laser is in another mode. Press Func and pick length.',true);else window.laserReading(r.feet)};
 async function link(){
@@ -601,8 +601,9 @@ btn.onclick=async()=>{
   if(on)return tell('The laser is connected. Shoot a wall, then tap an arrow.');
   if(busy)return;clearTimeout(again);busy=true;
   try{
-    const d=await navigator.bluetooth.requestDevice({filters:[{services:[LASER]}]});use(d);show('Connecting…');tell('Connecting to the laser…');await connect();tell('Laser connected. Shoot a wall, then tap an arrow.');
-  }catch(e){show('Laser');if(e.name=='NotFoundError'&&!/adapter|disabled/i.test(e.message))tell('No laser picked. If it wasn’t listed, turn it on and press its + button.');
+    const d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[LASER]}:{filters:[{services:[LASER]},{namePrefix:'Bosch'},{namePrefix:'GLM'}],optionalServices:[LASER]});all=false;use(d);show('Connecting…');tell('Connecting to the laser…');await connect();tell('Laser connected. Shoot a wall, then tap an arrow.');
+  }catch(e){const none=e.name=='NotFoundError'&&!/adapter|disabled/i.test(e.message);all=none&&!all;show(all?'Show all':'Laser');
+    if(none)tell(all?'Laser not listed? Press the right arrow on it so its Bluetooth symbol changes. Then tap Show all to list every device nearby.':'No laser picked.');
     else tell(e.name=='NotFoundError'?'Bluetooth is off on this device.':'Couldn’t connect to the laser. Turn it off and on, then tap Laser again.',true)}
   busy=false;
 };
