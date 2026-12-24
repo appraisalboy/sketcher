@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Headset mic test</title>
+<style>
+body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#fff;color:#111}main{max-width:620px;margin:auto;padding:20px}
+h1{font-size:26px;margin:0 0 8px}ol{padding-left:24px}button{font:600 19px system-ui;padding:14px 22px;border-radius:10px;border:2px solid #14509b;background:#14509b;color:#fff;margin:8px 8px 8px 0}
+button.b{background:#fff;color:#14509b}button:disabled{opacity:.45}#now{font-size:22px;font-weight:600;min-height:66px;margin:14px 0}
+.r{border:1px solid #bbb;border-radius:10px;padding:12px 14px;margin:10px 0}.r b{display:block}#verdict{border:3px solid #14509b}audio{width:100%;margin-top:8px}
+pre{white-space:pre-wrap;font-size:13px;background:#f3f3f3;padding:10px;border-radius:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Headset mic test</h1>
+<ol><li>Connect the headset to this tablet and put it on.</li><li>Close Sketcher.</li><li>Tap Start, and allow the microphone if asked.</li><li>Leave the tablet here, go two rooms away and close the door. You have 30 seconds.</li><li>The headset will tell you what to say, three times. Come back when it says the test is done.</li></ol>
+<button id="go">Start</button><div id="now" aria-live="polite"></div>
+<div id="out" hidden>
+<div class="r" id="verdict"></div>
+<div class="r"><b>1. Recording from the headset</b><span id="r1"></span><audio id="play" controls hidden></audio></div>
+<div class="r"><b>2. Dictation, the way Sketcher does it now</b><span id="r2"></span></div>
+<div class="r"><b>3. Dictation with the headset mic held open</b><span id="r3"></span></div>
+<button id="copy" class="b">Copy results</button><pre id="log"></pre></div>
+</main><script>
+const $=i=>document.getElementById(i),R=window.SpeechRecognition||window.webkitSpeechRecognition,nap=ms=>new Promise(r=>setTimeout(r,ms));
+const quick=/quick/.test(location.search);let L=[];const log=s=>{L.push(s);$('log').textContent=L.join('\n')};
+const show=t=>$('now').textContent=t;
+const say=t=>new Promise(ok=>{show(t);let d=0;const f=()=>{if(!d){d=1;ok()}};if(!window.speechSynthesis)return setTimeout(f,3000);const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.onend=u.onerror=f;speechSynthesis.speak(u);setTimeout(f,quick?300:12000)});
+const words=(got,want)=>want.split(' ').filter(w=>w.length>2&&got.toLowerCase().includes(w)).length;
+async function openHeadset(){
+  let s=await navigator.mediaDevices.getUserMedia({audio:true}),d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind=='audioinput');
+  s.getTracks().forEach(t=>t.stop());
+  const b=d.find(x=>/bluetooth|bose|shokz|poly|airpod|buds/i.test(x.label));
+  if(!openHeadset.said){openHeadset.said=1;log('Mics: '+d.map(x=>x.label||'(no name)').join(' | '))}
+  if(!b)return null;
+  s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:b.deviceId}}});await nap(1500);return s}
+function meter(s){const c=new AudioContext(),a=c.createAnalyser(),b=new Float32Array(2048);c.resume();c.createMediaStreamSource(s).connect(a);a.fftSize=2048;let p=0;
+  const t=setInterval(()=>{a.getFloatTimeDomainData(b);let q=0;for(const x of b)q+=x*x;p=Math.max(p,Math.sqrt(q/b.length))},60);return()=>{clearInterval(t);c.close();return p}}
+function listen(ms){return new Promise(ok=>{let got='',live='',want=true,errs=[],r;
+  const go=()=>{r=new R();r.lang='en-US';r.interimResults=true;r.onresult=e=>{live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)got+=' '+t;else live=t}};
+    r.onerror=e=>errs.push(e.error);r.onend=()=>{if(live){got+=' '+live;live=''}if(want)setTimeout(()=>want&&go(),200)};try{r.start()}catch(e){errs.push(e.name)}};
+  go();setTimeout(()=>{want=false;try{r.stop()}catch{}setTimeout(()=>ok({got:(got+' '+live).trim(),errs}),1500)},ms)})}
+$('go').onclick=async()=>{
+  $('go').disabled=true;L=[];openHeadset.said=0;$('out').hidden=true;let lock,h;const T=quick?1500:11000;
+  let rec=null,heard2='',heard3='',lvl=0;
+  try{
+    try{lock=await navigator.wakeLock.request('screen')}catch{}
+    if(!R)throw Error('This browser has no dictation. Open this page in Chrome.');
+    h=await openHeadset();
+    if(h){h.getTracks().forEach(t=>t.stop());h=null}
+    await say('Leave the tablet here and go two rooms away. You have 30 seconds.');
+    for(let i=quick?1:30;i>0;i--){show('Go two rooms away. Starting in '+i);await nap(1000)}
+    // 1: can the page reach the headset mic at all?
+    h=await openHeadset();
+    if(h){
+      await say('Test one. After the word go, count slowly from one to eight. Go.');
+      const end=meter(h),m=new MediaRecorder(h),bits=[];m.ondataavailable=e=>bits.push(e.data);const fin=new Promise(r=>m.onstop=r);m.start();await nap(T);m.stop();await fin;lvl=end();
+      rec=new Blob(bits,{type:m.mimeType});log('Test 1 mic: '+h.getAudioTracks()[0].label+', loudest '+lvl.toFixed(3));
+      h.getTracks().forEach(t=>t.stop());h=null;await nap(1500);
+    }
+    // 2: dictation as Sketcher does it today
+    await say('Test two. Say: the front porch faces the river. Go.');
+    let a=await listen(T);heard2=a.got;log('Test 2 heard: "'+a.got+'" '+[...new Set(a.errs)].join(','));
+    // 3: same, with the headset link held open
+    h=await openHeadset();
+    await say('Test three. Say: the red barn has a metal roof. Go.');
+    const end=h?meter(h):null;a=await listen(T);heard3=a.got;
+    log('Test 3 heard: "'+a.got+'" '+[...new Set(a.errs)].join(',')+(h?'; headset open, loudest '+end().toFixed(3):'; no headset mic found'));
+    if(h){h.getTracks().forEach(t=>t.stop());h=null;await nap(1000)}
+    await say('The test is done. Come on back.');
+  }catch(e){log('Stopped: '+e.name+' '+e.message)}
+  h?.getTracks().forEach(t=>t.stop());lock?.release?.();
+  log(navigator.userAgent);
+  $('r1').textContent=rec?'Play this. If you can hear yourself counting, the page can reach the headset mic.':'The page could not find a headset mic.';
+  $('play').hidden=!rec;if(rec)$('play').src=URL.createObjectURL(rec);
+  const ok2=words(heard2,'front porch faces river')>=2,ok3=words(heard3,'red barn metal roof')>=2;
+  $('r2').textContent=heard2?'Heard: "'+heard2+'"':'Heard nothing.';$('r3').textContent=heard3?'Heard: "'+heard3+'"':'Heard nothing.';
+  $('verdict').textContent=L.some(x=>/^Stopped/.test(x))?'The test stopped early. Copy the results and send them to Claude.':ok2?'Dictation heard you in test 2. Either the headset already works or the tablet could hear you from there. Try again farther away.':ok3?'Good news: holding the headset mic open works. Sketcher can use this.':rec?'Dictation did not hear the headset either way. Play the recording below, then send the results to Claude.':'The tablet did not offer a headset mic to the page. Send the results to Claude.';
+  show('');$('out').hidden=false;$('go').disabled=false;$('go').textContent='Run it again'};
+$('copy').onclick=async()=>{const t=$('verdict').textContent+'\n'+L.join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{getSelection().selectAllChildren($('log'))}};
+</script></body></html>
