@@ -59,6 +59,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 .ans{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ans button{background:none;border:2px solid var(--soft);padding:0 14px;height:46px;font-weight:600}.ans button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ans input{background:none;border:2px solid var(--soft);border-radius:8px;height:46px;padding:0 12px;font-size:18px;flex:1 1 12em}.ans input.ft{flex:0 0 6em;font-weight:700}.ans input.yr{flex:0 1 11em}.ans label{display:flex;align-items:center;gap:8px;font-weight:600}
 .sub{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-left:4px solid var(--tape);padding:2px 0 2px 12px}.sub span{flex-basis:100%;font-weight:600;color:var(--soft)}
+#left{margin:12px 0 0;align-items:center}#left b{flex-basis:100%;font-size:18px}.ans.shots button{border-color:var(--ink)}.ans.shots [aria-pressed=true]{background:#176b2c;border-color:#176b2c;color:#fff}.shots [aria-pressed=true]::before{content:'✓ '}
 .it .x{grid-column:2;justify-self:start;background:none;text-decoration:underline;padding:0;color:var(--soft)}
 .list #stage,.list .status,.list .more{display:none}.list .side{position:sticky;bottom:0;z-index:2}.list .entry{margin:0}
 #ask{border:0;border-radius:14px;padding:22px;max-width:min(92vw,400px);background:var(--paper);color:var(--ink)}#ask::backdrop{background:#000a}#ask p{margin:0 0 18px;font-size:20px;font-weight:600}#ask button{flex:1;height:54px;font-size:18px;font-weight:700}#askyes{background:#b80d1a;color:#fff}
@@ -95,6 +96,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div class="row" id="rtop"><span class="two"><button class="line solid" data-k="fit">Fit</button><button class="line solid" data-k="undo">Undo</button><button class="line solid" data-k="redo">Redo</button></span><span class="two" id="mkacts" hidden><button class="line lite" data-m="turn">Turn</button><button class="line lite" data-m="less">Shorter</button><button class="line lite" data-m="more">Longer</button><button class="line lite" data-m="drop">Delete</button></span></div>
 <div class="chips" id="palette"></div></div>
 <div id="nk" class="row" hidden><button class="line solid" id="addnote">Add note</button><span><button class="plain" id="ndel" hidden>Delete note</button><button class="plain" id="ncancel" hidden>Cancel</button></span></div>
+<div id="left" class="chips" hidden></div>
 </section>
 <section class="more">
 <div><button id="fold" aria-expanded="false" aria-controls="wallbox"><span class="tri" aria-hidden="true"></span>Areas and walls</button><div id="wallbox" hidden><p class="note">Tap a wall here or on the sketch to change it. To line up with a corner instead of measuring, tap an arrow with no length, tap it again to go farther, then tap Enter.</p><div id="walls"></div></div></div>
@@ -616,8 +618,8 @@ const mine=()=>Object.entries(notes).filter(([,n])=>n.sketch==S.id).sort((a,b)=>
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
 function stamp(d){const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
 function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date.now(),id='n'+end.toString(36)+Math.random().toString(36).slice(2,6);
-  notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true)}
-function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);save(true)}
+  notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true);if(how!='laser')tickShots(text,id)}
+function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);for(const k in S.list||{})if(S.list[k].by==id)delete S.list[k];save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
 function setMode(m){mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Rooms and symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
 /* Checklist: things photos don't show. c: tap choices (one, or several with many), t: a text box, ft: a length box. */
@@ -649,23 +651,65 @@ const LIST=[
   {k:'occ',n:'Occupied by',c:['Owner','Tenant','Vacant'],t:'Rent, if rented'},
   {k:'bad',n:'Known problems',c:['None'],t:'Leaks, repairs, anything not working'}]],
  ['Photos',[
-  {k:'prooms',n:'Every room, laundry and hall',tick:1},
+  {k:'shots',shots:1,n:'Rooms and outside shots'},
   {k:'phid',n:'Hidden appliances',tick:1,s:'Like a dishwasher behind a cabinet door'},
-  {k:'pst',n:'Street, both ways',tick:1},
   {k:'pdam',n:'Close-ups of damage',c:['Done','None to show']}]]];
 let mylist={off:[],own:[]},editing=false,aim=null;try{mylist={...mylist,...JSON.parse(localStorage.getItem('checklist')||'{}')}}catch{}
 const keepList=()=>{try{localStorage.setItem('checklist',JSON.stringify(mylist))}catch{}};
 const levels=()=>{const v=S.parts.filter(p=>!p.cut&&p.walls.length&&(finished(p.name)||/basement/i.test(p.name))).map(p=>p.name);return v.length?[...new Set(v)]:['Level 1']};
+/* The shot list: the outside, every room on the sketch, and areas like the deck and basement. hear() picks the ones a spoken note names. */
+const SAY={'Lndry':'laundry|washer','1/2 Bath':'(?:half|1/2|one half)[ -]bath(?:room)?|powder room','Bath':'bath ?(?:room)?','Bedroom':'bed ?room','Living':'living(?: room| area)?','Dining':'dining(?: room| area)?','Family':'family room','Rec Room':'rec(?:reation)? room','Bonus':'bonus(?: room)?','Hall':'hall(?:way)?','Foyer':'foyer|entry(?:way)?','Utility':'utility(?: room)?|mechanical(?: room| s)?','Crawl space':'crawl ?space','Office':'office|study','Kitchen':'kitchen'};
+const NTH={one:1,first:1,two:2,second:2,to:2,too:2,three:3,third:3,four:4,fourth:4,for:4,five:5,fifth:5,six:6,sixth:6};
+function shots(){
+  const L=lay(),v=['Front','Back','Left side','Right side','Street','Street, other way'].map(n=>({k:n,n})),c={},add=n=>c[n]=(c[n]||0)+1;
+  S.parts.forEach((p,i)=>{for(const m of p.marks||[])if(m.k=='room'&&!/closet|pantry|stairs/i.test(m.n))add(m.n)});
+  if(!Object.keys(c).length)for(const n of['Living','Kitchen','Dining','Bedroom','Bath','Lndry'])add(n);
+  S.parts.forEach((p,i)=>{if(L[i].closed&&!p.cut&&!finished(p.name)&&!/unfin|storage|open to/i.test(p.name))add(p.name)});
+  for(const n in c)for(let i=1;i<=c[n];i++)v.push({k:n+(c[n]>1?' '+i:''),n:n+(c[n]>1?' '+i:''),base:n,i,of:c[n]});
+  return v}
+function hear(text,all,taken,seen){
+  let t=' '+text.toLowerCase().replace(/[^a-z0-9\/ -]/g,' ').replace(/\s+/g,' ').trim()+' ';
+  if(/\b(going to|gonna|go back|need to|have to|still need|later|did ?n t|didn t|don t|do not|not yet|forgot|have ?n t|no picture|no photo|can t|could ?n t|skip)\b/.test(t))return{hit:[]};
+  const photo=/\b(photos?|pictures?|pics?|shots?|shoot(?:ing)?|here s|here is|heres|this is|that s|walking into|we re in|i m in)\b/.test(t),n=t.trim().split(' ').length;
+  const about=/\b(counter\w*|cabinets?|floor\w*|hardwoods?|carpet|tile|vinyl|replaced|updated|remodel\w*|original|dated|roof|windows?|leak\w*|stain\w*|damage\w*|peel\w*|paint\w*|crack\w*|rot\w*|broken|missing|year|years|(?:19|20)\d\d|condenser|heat|furnace|appliances?|ceiling|feet|ft|gravel|paved|private|public|maintain\w*|maintenance|added)\b/.test(t);
+  if(about&&!photo||!photo&&n>9)return{hit:[]};
+  t=t.replace(/\b(from|off|beside|next to|near|toward|towards|under|below|above|behind|outside|across from|in front of|out back of) (the |a |my |his |her )?((front|back|living|dining|family|rec|half|covered) )?[a-z]+ /g,' ');
+  const hit=[],has=k=>taken.has(k),again=/\b(another|other|different|second|closer) (shot|angle|view|picture|photo|look)|\bagain\b|\bstill\b/.test(t);let ask='';
+  const put=k=>{if(!has(k)&&!hit.includes(k))hit.push(k)},out='(?:porch|door|yard|bed ?room|room|deck|steps|hall\\w*|patio|entry|splash|bath\\w*|garage)';
+  if(!about){
+    if(new RegExp('\\bfront\\b(?! '+out+')').test(t))put('Front');
+    if(new RegExp('\\b(?:back|rear)\\b(?! '+out+')(?! (?:to|up|in|at)\\b)').test(t))put('Back');
+    for(const[w,k]of[['left','Left side'],['right','Right side']])if(new RegExp(`\\b${w}(?: hand)? side\\b|\\b(?:front|back|rear) (?:and )?(?:the )?${w}\\b|\\b${w} (?:front|back|rear)\\b(?! ${out})`).test(t))put(k);
+    if(/\bstreet\b/.test(t))put(/\b(other|opposite|different) (way|direction|side)\b/.test(t)?'Street, other way':'Street')}
+  const bases=[...new Map(all.filter(q=>q.base).map(q=>[q.base,q])).values()].sort((a,b)=>(b.base=='1/2 Bath')-(a.base=='1/2 Bath'));let u=t;
+  for(const q of bases){const w=SAY[q.base]||q.base.toLowerCase().replace(/[^a-z0-9 ]/g,'.'),re=new RegExp('(?:\\b([a-z]+) )?(?:'+w+')s?\\b(?: (?:number )?([a-z]+|\\d+)\\b)?'),m=u.match(re);if(!m)continue;
+    if(q.base=='Hall'&&/\bhall(?:way)? bath/.test(u)&&!/\bhall(?:way)? (?!bath)/.test(u))continue;
+    if(q.base=='1/2 Bath')u=u.replace(new RegExp(w,'g'),' ');
+    if(q.of==1){put(q.k);continue}
+    const num=+m[2]||NTH[m[2]]||(m[1]!='to'&&m[1]!='for'&&NTH[m[1]]);if(num){if(num<=q.of)put(q.base+' '+num);continue}
+    if(again&&!/\banother (?:bed|bath|half)/.test(t))continue;
+    const free=Array.from({length:q.of},(_,i)=>q.base+' '+(i+1)).find(k=>!has(k)),used=Array.from({length:q.of},(_,i)=>q.base+' '+(i+1)).some(has);if(!free)continue;
+    const d=/^(another|next|last|other|primary|master|main|guest|front|back|left|right|upstairs|downstairs|corner|small|big|large|hall|kids|owner|owners)$/.test(m[1]||'')?m[1]:'',id=q.base+':'+d;
+    if(!used||/^(another|next|last|other)$/.test(d)||d&&!seen.includes(id)){put(free);if(d)seen.push(id)}else ask=`If that’s a different ${q.base.toLowerCase()}, say “${q.base.toLowerCase()} ${free.split(' ').pop()}.”`}
+  return{hit,ask}}
+const shotLeft=()=>shots().filter(q=>!mylist.off.includes('shots')&&!got('shot:'+q.k).c?.length);
+function tickShots(text,id){if(mylist.off.includes('shots'))return;const all=shots(),taken=new Set(all.filter(q=>got('shot:'+q.k).c?.length).map(q=>q.k)),seen=S.said??=[],h=hear(text,all,taken,seen);
+  for(const k of h.hit)setItem('shot:'+k,a=>{a.c=['Done'];a.by=id});
+  if(h.hit.length){const n=shotLeft().length;say(`Note saved. Ticked off ${h.hit.join(', ')}. ${n?n+' photo'+(n>1?'s':'')+' left.':'That’s every photo on the list.'}`);setTimeout(()=>beep(true),170)}else if(h.ask)say('Note saved. '+h.ask)}
+function flipShot(k){setItem('shot:'+k,a=>{a.c=a.c?.length?[]:['Done'];delete a.by})}
 /* Every item to show, with the ceiling height item spelled out for each floor on the sketch. */
-function items(all){return LIST.concat(mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)).flatMap(q=>q.heights&&!all?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1})):[q])]).filter(g=>g[1].length)}
+function items(all){return LIST.concat(mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)).flatMap(q=>q.heights&&!all?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1})):q.shots&&!all?shots().map(x=>({k:'shot:'+x.k,n:x.n+' photo',shot:x.k,tick:1})):[q])]).filter(g=>g[1].length)}
 const got=k=>S.list?.[k]||{},isDone=q=>{const a=got(q.k);return!!(a.c?.length||a.t?.trim())&&!Object.keys(q.sub||{}).some(x=>a.c?.includes(x)&&!a.f?.[x])};
 const tally=()=>{const v=items().flatMap(g=>g[1]);return{all:v.length,left:v.filter(q=>!isDone(q))}};
 function listCount(){const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
+const shotChips=v=>{const w=v.filter(q=>q.shot);return w.length?`<p class="note">Say what you’re shooting and it gets ticked off, or tap it. Rooms come from your sketch.</p><div class="ans shots">${w.map(q=>`<button data-shot="${esc(q.shot)}" aria-pressed="${isDone(q)}">${esc(q.shot)}</button>`).join('')}</div>`:''};
+function renderLeft(){const v=shotLeft(),on=mode=='notes'&&!mylist.off.includes('shots');$('left').hidden=!on;if(!on)return;
+  $('left').innerHTML=`<b>${v.length?`Photos left: ${v.length}`:'Every photo on the list is ticked off'}</b>${v.map(q=>`<button data-shot="${esc(q.k)}">${esc(q.k)}</button>`).join('')}`}
 function renderList(){
-  listCount();if(mode!='list')return;const box=$('checks');if(box.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
+  renderLeft();  listCount();if(mode!='list')return;const box=$('checks');if(box.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
   if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
   const t=tally();
-  box.innerHTML=`<h2>${t.left.length?`${t.left.length} of ${t.all} left`:'All done'}</h2>`+items().map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>{const a=got(q.k),k=esc(q.k),c=q.tick?['Done']:q.c||[];
+  box.innerHTML=`<h2>${t.left.length?`${t.left.length} of ${t.all} left`:'All done'}</h2>`+items().map(([g,v])=>`<h2>${esc(g)}</h2>`+shotChips(v)+v.filter(q=>!q.shot).map(q=>{const a=got(q.k),k=esc(q.k),c=q.tick?['Done']:q.c||[];
     return`<div class="it ${isDone(q)?'done':''}" data-it="${k}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b><div class="ans">${c.map(x=>`<button data-c="${esc(x)}" aria-pressed="${!!a.c?.includes(x)}">${esc(x)}</button>`).join('')}${Object.entries(q.sub||{}).filter(([x])=>a.c?.includes(x)).map(([x,o])=>`<div class="sub" role="group" aria-label="${esc(x)} fuel"><span>${esc(x)} fuel</span>${o.map(y=>`<button data-sub="${esc(x)}" data-v="${esc(y)}" aria-pressed="${a.f?.[x]==y}">${esc(y)}</button>`).join('')}</div>`).join('')}${q.ft?`<label><input class="ft" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="${esc(q.n)}, in feet" value="${esc(a.t||'')}">ft</label>`:q.t?`<input class="${/^(Year|How many)/.test(q.t)?'yr':''}" autocomplete="off" maxlength="300" placeholder="${esc(q.t)}" aria-label="${esc(q.n)}: ${esc(q.t)}" value="${esc(a.t||'')}">`:''}</div></div>`}).join('')).join('')+'<p><button class="line" data-edit="1">Change the list</button></p>';
   if(aim)aimAt(aim)}
 const find=k=>items().flatMap(g=>g[1]).find(q=>q.k==k);
@@ -674,19 +718,21 @@ function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.d
 function aimAt(k){aim=k;$('checks').querySelectorAll('.it').forEach(e=>e.querySelector('.ft')?.style.setProperty('border-color',e.dataset.it==k?'var(--laser)':''))}
 $('checks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.edit){editing=!editing;renderList();return window.scrollTo(0,0)}
+  if(d.shot){flipShot(d.shot);return renderList()}
   if(d.off){const i=mylist.off.indexOf(d.off);i<0?mylist.off.push(d.off):mylist.off.splice(i,1);keepList();return renderList()}
   if(d.unown){mylist.own=mylist.own.filter(n=>n!=d.unown);keepList();return renderList()}
   if(d.addown){const n=$('ownname').value.trim();if(!n)return $('ownname').focus();if(!mylist.own.includes(n))mylist.own.push(n);keepList();document.activeElement.blur();return renderList()}
   const k=b.closest('.it').dataset.it,q=find(k),x=d.c;if(d.sub){setItem(k,a=>{a.f={...a.f};if(a.f[d.sub]==d.v)delete a.f[d.sub];else a.f[d.sub]=d.v});return renderList()}
   setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No )/.test(x)?[...h.filter(y=>!/^(None|No )/.test(y)),x]:[x];if(a.f){a.f=Object.fromEntries(Object.entries(a.f).filter(([y])=>a.c.includes(y)));if(!Object.keys(a.f).length)delete a.f}});if(q.sub)return renderList();
   b.parentNode.querySelectorAll('[data-c]').forEach(z=>z.setAttribute('aria-pressed',!!got(k).c?.includes(z.dataset.c)));markRow(k)};
+$('left').onclick=e=>{const b=e.target.closest('button');if(!b)return;flipShot(b.dataset.shot);say(`Ticked off ${b.dataset.shot}. Tap it on the List tab to take that back.`);render()};
 $('checks').oninput=e=>{const w=e.target.closest('.it');if(w?.dataset.it){const k=w.dataset.it;setItem(k,a=>{a.t=e.target.value});markRow(k)}};
 $('checks').addEventListener('focusin',e=>{if(e.target.classList.contains('ft'))aimAt(e.target.closest('.it').dataset.it)});
 $('checks').onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();e.target.id=='ownname'?$('checks').querySelector('[data-addown]').click():e.target.blur()}};
 window.listLaser=feet=>{const q=items().flatMap(g=>g[1]).filter(q=>q.ft);let k=aim&&q.some(x=>x.k==aim)?aim:null;if(!k)return say(`Laser: ${feet.toFixed(2)} ft. Tap a height box first, then shoot.`,true);
   const v=String(Math.round(feet*10)/10);setItem(k,a=>{a.t=v});if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${find(k).n}: ${v} ft.`);beep(true,true)};
 const listText=()=>{if(!S.list||!Object.keys(S.list).length)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k)),line=(n,a,ft)=>`${n}: ${[(a.c||[]).map(x=>a.f?.[x]?`${x} (${a.f[x].toLowerCase()})`:x).join(', '),a.t?.trim()&&a.t.trim()+(ft&&/^[\d.]+$/.test(a.t.trim())?' ft':'')].filter(Boolean).join('; ')}`;
-  const left=v.filter(q=>!isDone(q)).map(q=>q.n);return'Checklist\n'+v.filter(isDone).map(q=>line(q.n,got(q.k),q.ft)).concat(Object.keys(S.list).filter(k=>!seen.has(k)).map(k=>line(k.replace(/^ceil:/,'Ceiling height, ').replace(/^own:/,''),S.list[k]))).join('\n')+(left.length?'\nLeft blank: '+left.join(', '):'')};
+  const left=v.filter(q=>!isDone(q)&&!q.shot).map(q=>q.n),ph=v.filter(q=>q.shot),yes=ph.filter(isDone).map(q=>q.shot),no=ph.filter(q=>!isDone(q)).map(q=>q.shot);return'Checklist\n'+v.filter(q=>isDone(q)&&!q.shot).map(q=>line(q.n,got(q.k),q.ft)).concat(Object.keys(S.list).filter(k=>!seen.has(k)&&!/^shot:/.test(k)).map(k=>line(k.replace(/^ceil:/,'Ceiling height, ').replace(/^own:/,''),S.list[k]))).join('\n')+(left.length?'\nLeft blank: '+left.join(', '):'')+(ph.length?`\nPhotos ticked off: ${yes.join('; ')||'none'}\nPhotos not ticked off: ${no.join('; ')||'none'}`:'')};
 function renderNotes(){
   const on=mode=='notes',rm=mode=='rooms',v=mine();document.body.classList.toggle('notes',on);document.body.classList.toggle('rooms',rm);
   $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',mode=='walls');$('tr').setAttribute('aria-pressed',rm);$('rk').hidden=!rm;
@@ -700,7 +746,7 @@ function renderNotes(){
     $('mkacts').hidden=!m;if(m)$('mkacts').querySelectorAll('button').forEach(b=>b.hidden=b.dataset.m=='turn'?m.k=='room':/less|more/.test(b.dataset.m)?m.k!='stairs':false);
     $('palette').querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',!!drop&&drop.n==b.dataset.r));
   }
-  if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved.';$('area').hidden=true}
+  if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved. Two beeps mean a photo got ticked off.';$('area').hidden=true}
   mic();
 }
 function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':mode=='rooms'||mode=='list'?'Speak a note':'Speak'}
@@ -884,8 +930,8 @@ $('png').onclick=async()=>{if(!any())return say('No walls to save yet.',true);
   try{const b=await shot();await downloads.save({filename:fileName()+' sketch.png',data:b});say('Picture saved.')}
   catch(e){say(e?.code=='declined'?'Picture not saved.':e?.code=='host_unavailable'?'This app can’t save files. Open the page in Chrome to save it.':'The picture couldn’t be saved here.',e?.code!='declined')}};
 
-$('send').onclick=()=>{const l=tally().left.map(q=>q.n);if(!l.length||!any())return sendOut();
-  askFirst(!S.list||!Object.keys(S.list).length?'You haven’t started the checklist for this house.':`Still blank on the checklist: ${l.slice(0,6).join(', ')}${l.length>6?`, and ${l.length-6} more`:''}.`,sendOut,'Send anyway','Go back')};
+$('send').onclick=()=>{const all=tally().left,ph=all.filter(q=>q.shot).map(q=>q.shot),l=all.filter(q=>!q.shot).map(q=>q.n),some=v=>v.slice(0,6).join('; ')+(v.length>6?`; and ${v.length-6} more`:'');if(!all.length||!any())return sendOut();
+  askFirst(!S.list||!Object.keys(S.list).length?'You haven’t started the checklist for this house.':[ph.length&&`Photos not ticked off: ${some(ph)}.`,l.length&&`Blank on the list: ${some(l)}.`].filter(Boolean).join(' '),sendOut,'Send anyway','Go back')};
 async function sendOut(){
   const v=mine().reverse(),l=listText();if(!any()&&!v.length&&!l)return say('Nothing to send yet.',true);
   const t=(any()?summary():S.name||'Notes')+(v.length?'\n\nNotes\n'+v.map(([,n])=>n.local+'  '+n.text).join('\n'):'')+(l?'\n\n'+l:'')+'\n\nSketch data\n'+JSON.stringify(S.parts);
