@@ -940,7 +940,8 @@ const roomRow=(k,kind,i,of)=>{const o=k.endsWith('6'),c=o?UPD6:UPD;return{k:`${k
 function roomRows(q){const v=q.kinds.flatMap(kind=>{const of=roomCount(kind);return Array.from({length:of},(_,i)=>({...roomRow(q.k+(form()=='2.6'?'6':''),kind,i+1,of),drop:i+1==of&&of>onSketch(kind)}))});
   if(v.length==1)v[0].drop=false;if(v.length)v[v.length-1].adds=q.kinds;return v}
 const leftText=()=>{const t=tally(),n=t.left.filter(waiting).length;return t.left.length?`${t.left.length} of ${t.all} left${n?`, ${n} to confirm`:''}`:'All done'};
-const headRow=h=>({k:'head:'+h.n,n:h.n,s:h.s,tick:1,t:'Notes'});
+/* S.access is how to get in (Supra, or a lockbox code). It starts in the notes box of the GETIN item, doesn't count as an answer, and is left out of what gets sent. */
+const GETIN='Getting in and out',headRow=h=>({k:'head:'+h.n,n:h.n,s:h.s,tick:1,t:'Notes',getin:h.n==GETIN});
 /* Every item to show, with ceiling heights, kitchens, baths and photos spelled out. */
 function items(all){return(all||!S.heads?.length?[]:[['For this house',S.heads.map(headRow)]]).concat(LIST,mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)&&(!q.on||q.on==form())).map(q=>!all&&q.c26&&form()=='2.6'?{...q,c:q.c26}:q).flatMap(q=>all?[q]:q.heights?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1,level:l})):q.kinds?roomRows(q):q.shots?shots().map(x=>({k:'shot:'+x.k,n:x.n+' photo',shot:x.k,tick:1})):[q])]).filter(g=>g[1].length)}
 /* Answers saved before the choices changed. Anything without an exact match is kept as it was. */
@@ -953,7 +954,7 @@ function migList(l){
   return n}
 const got=k=>S.list?.[k]||{},open4=(q,a)=>(q.sub||[]).filter(u=>(!u.w||u.w.some(x=>a.c?.includes(x)))&&!u.not?.some(x=>a.c?.includes(x))),
   waits=(u,a)=>!!u.after&&!a.x?.[u.after]?.trim(),
-  isDone=q=>{const a=got(q.k);return!!(a.c?.length||(q.digit?/\d/.test(a.t||''):a.t?.trim())||q.digit&&a.x?.dues?.trim()||a.more?.some(m=>m.t?.trim()))&&!open4(q,a).some(u=>u.req&&!waits(u,a)&&!(u.num?a.x?.[u.f]?.trim():a.f?.[u.f]?.length))};
+  isDone=q=>{const a=got(q.k);if(q.getin)return!!a.c?.length;return!!(a.c?.length||(q.digit?/\d/.test(a.t||''):a.t?.trim())||q.digit&&a.x?.dues?.trim()||a.more?.some(m=>m.t?.trim()))&&!open4(q,a).some(u=>u.req&&!waits(u,a)&&!(u.num?a.x?.[u.f]?.trim():a.f?.[u.f]?.length))};
 const tally=()=>{const v=items().flatMap(g=>g[1]);return{all:v.length,left:v.filter(q=>!isDone(q))}};
 function listCount(){const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
 const shotChips=v=>{const w=v.filter(q=>q.shot);return w.length?`<p class="note">Say what you’re shooting and it gets ticked off, or tap it. ${S.rooms&&!S.parts.some(p=>p.marks?.some(m=>m.k=='room'))?'Rooms come from the listing until you label some on the sketch.':'Rooms come from your sketch.'}</p><div class="ans shots">${w.map(q=>`<button data-shot="${esc(q.shot)}" aria-pressed="${isDone(q)}">${esc(q.shot)}</button>`).join('')}</div>`:''};
@@ -1015,7 +1016,7 @@ window.listLaser=feet=>{const q=aim&&find(aim.k),{h}=aim||{};if(!q?.ft||h&&!got(
   const v=String(Math.round(feet*10)/10);if(h)setMore(q.k,h,m=>({...m,t:v}));else setItem(q.k,a=>{a.t=v});aim=null;if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${q.n}: ${v} ft.`);beep(true,true)};
 /* One line of text for an item, for the notes that get sent. */
 const answer=q=>`${q.as||q.n}: ${said(q,got(q.k))}`;
-function said(q,a){const ft=t=>/^[\d.]+$/.test(t)?t+' ft':t,sub=open4(q,a),v=u=>(a.f?.[u.f]||[]).join(' + '),x=u=>a.x?.[u.f]?.trim(),out=[];
+function said(q,a){if(q.k=='head:'+GETIN&&S.access&&a.t)a={...a,t:a.t.split(S.access).join('').trim()};const ft=t=>/^[\d.]+$/.test(t)?t+' ft':t,sub=open4(q,a),v=u=>(a.f?.[u.f]||[]).join(' + '),x=u=>a.x?.[u.f]?.trim(),out=[];
   const main=(a.c||[]).map(c=>{if(q.k=='heat'&&c=='FWA'&&a.f?.fuel?.length)return`FWA (${a.f.fuel.join(' + ').toLowerCase()})`;if(q.k=='cars'){const n=a.x?.[c=='Garage'?'gcars':c=='Carport'?'ccars':'']?.trim();return n?`${c}, ${n} car${n=='1'?'':'s'}`:c}if(q.k=='park'&&c=='More than 4'&&a.x?.count?.trim())return a.x.count.trim();return c}).join(', ');if(main)out.push(main);
   for(const u of sub){if(/^(count|gcars|ccars|per)$/.test(u.f)||u.f=='fuel'&&a.c?.includes('FWA'))continue;if(u.f=='dues'){if(x(u))out.push(`$${x(u).replace(/^\$/,'')} ${(a.f?.per?.[0]||'(how often not given)').toLowerCase()}`);continue}if(u.f=='how'){if(v(u))out.push(v(u).toLowerCase());continue}if(u.num){if(x(u))out.push(u.f=='fin'?`${x(u).replace(/%$/,'')}% finished`:x(u));continue}if(u.money){if(x(u))out.push(`fee $${x(u).replace(/^\$/,'')} ${v(u)||'(how often not given)'}`)}else if(v(u))out.push(u.f=='when'?v(u):`${u.n.toLowerCase()}: ${v(u).toLowerCase()}`)}
   if(a.t?.trim())out.push(q.k=='hoa'&&a.x?.dues?.trim()?'covers: '+a.t.trim():q.ft?ft(a.t.trim()):a.t.trim());for(const m of a.more||[])if(m.t?.trim())out.push([m.r,m.v&&(m.r?'vaulted':'Vaulted'),ft(m.t.trim())].filter(Boolean).join(', '));
@@ -1023,7 +1024,7 @@ function said(q,a){const ft=t=>/^[\d.]+$/.test(t)?t+' ft':t,sub=open4(q,a),v=u=>
 /* The definition behind a saved answer whose row isn't on the list right now. */
 function defOf(k){if(/^head:/.test(k))return{k,n:k.slice(5)};const[a,b,i]=k.split(':');if(a=='ceil')return{k,n:'Ceiling height, '+k.slice(5),ft:1,level:k.slice(5)};if(/^(kit|bath)6?$/.test(a)&&b){const w=roomRow(a,b,+i,+i>1?2:1);return{...w,n:w.n+(a.endsWith('6')?' (2.6 choices)':' (3.6 choices)')}}return LIST.flatMap(g=>g[1]).find(q=>q.k==k)||{k,n:k.replace(/^own:/,'')}}
 const listText=()=>{const S0=S.list||{};if(!Object.keys(S0).length&&!S.pre)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k));
-  const left=v.filter(q=>!isDone(q)&&!q.shot&&!waiting(q)).map(q=>q.n),unok=v.filter(waiting).map(q=>`\n  ${q.n}: ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),diff=v.filter(q=>S.pre?.[q.k]&&!waiting(q)&&!same(q,S.pre[q.k])).map(q=>`\n  ${q.n}: was ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),ph=v.filter(q=>q.shot),yes=ph.filter(isDone).map(q=>q.shot),no=ph.filter(q=>!isDone(q)).map(q=>q.shot);return`Checklist (UAD ${form()})\n`+v.filter(q=>(isDone(q)||S0[q.k])&&!q.shot).map(answer).concat(Object.keys(S0).filter(k=>!seen.has(k)&&!/^shot:/.test(k)).map(k=>answer(defOf(k)))).join('\n')+(left.length?'\nBlank or unfinished: '+left.join(', '):'')+(unok.length?'\nPre-filled but NOT confirmed on site:'+unok.join(''):'')+(diff.length?'\nChanged from the pre-fill:'+diff.join(''):'')+(ph.length?`\nPhotos ticked off: ${yes.join('; ')||'none'}\nPhotos not ticked off: ${no.join('; ')||'none'}`:'')};
+  const left=v.filter(q=>!isDone(q)&&!q.shot&&!waiting(q)).map(q=>q.n),unok=v.filter(waiting).map(q=>`\n  ${q.n}: ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),diff=v.filter(q=>S.pre?.[q.k]&&!waiting(q)&&!same(q,S.pre[q.k])).map(q=>`\n  ${q.n}: was ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),ph=v.filter(q=>q.shot),yes=ph.filter(isDone).map(q=>q.shot),no=ph.filter(q=>!isDone(q)).map(q=>q.shot);return`Checklist (UAD ${form()})\n`+v.filter(q=>(isDone(q)||S0[q.k]&&!(q.getin&&!said(q,got(q.k))))&&!q.shot).map(answer).concat(Object.keys(S0).filter(k=>!seen.has(k)&&!/^shot:/.test(k)).map(k=>answer(defOf(k)))).join('\n')+(left.length?'\nBlank or unfinished: '+left.join(', '):'')+(unok.length?'\nPre-filled but NOT confirmed on site:'+unok.join(''):'')+(diff.length?'\nChanged from the pre-fill:'+diff.join(''):'')+(ph.length?`\nPhotos ticked off: ${yes.join('; ')||'none'}\nPhotos not ticked off: ${no.join('; ')||'none'}`:'')};
 function renderNotes(){
   const on=mode=='notes',rm=rooming_(),v=mine();document.body.classList.toggle('drawing',mode=='walls'||rm);$('ty').setAttribute('aria-pressed',mode=='symbols');document.body.classList.toggle('notes',on);document.body.classList.toggle('walls',mode=='walls');document.body.classList.toggle('rooms',rm);
   $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',mode=='walls');$('tr').setAttribute('aria-pressed',mode=='rooms');$('rk').hidden=!rm;
@@ -1249,9 +1250,12 @@ function takeJob(text){
   for(const[k,p]of Object.entries(obj(j.pre))){const a={src:str(p?.src,120)||'Claude'};if(p.note)a.note=str(p.note);if(Array.isArray(p.c))a.c=p.c.map(x=>str(x,60));if(p.t)a.t=str(p.t);
     if(p.f)a.f=Object.fromEntries(Object.entries(obj(p.f)).map(([f,v])=>[f,[].concat(v).map(x=>str(x,60))]));if(p.x)a.x=Object.fromEntries(Object.entries(obj(p.x)).map(([f,v])=>[f,str(v,10)]));pre[k]=a}
   const old=Object.values(all).find(s=>s.job==str(j.job,40)),s=old?JSON.parse(JSON.stringify(old)):fresh();
-  Object.assign(s,{job:str(j.job,40),pre,shots:[].concat(j.shots||[]).map(x=>str(x,60)),heads:[].concat(j.heads||[]).map(h=>({n:str(h?.n,80),s:str(h?.s,400)})).filter(h=>h.n)});
+  // a short update can carry just what changed; anything it leaves out stays as it was
+  s.job=str(j.job,40);if(j.pre||!old)s.pre=pre;if(j.shots||!old)s.shots=[].concat(j.shots||[]).map(x=>str(x,60));
+  if(j.heads||!old)s.heads=[].concat(j.heads||[]).map(h=>({n:str(h?.n,80),s:str(h?.s,400)})).filter(h=>h.n);
   if(!old){s.name=str(j.name,120);s.form=j.form=='2.6'?'2.6':'3.6';s.count=nums(j.count);s.list={}}
-  s.rooms=Object.fromEntries(Object.entries(nums(j.rooms)).filter(e=>e[1]));if(!Object.keys(s.rooms).length)delete s.rooms;
+  if(j.access){const was=s.access,k='head:'+GETIN,l=s.list??={};s.access=str(j.access,120);if(!s.heads?.some(h=>h.n==GETIN))s.heads=[{n:GETIN,s:''},...s.heads||[]];const t=l[k]?.t?.trim()||'';l[k]={...l[k],t:!t||t==was?s.access:was&&t.includes(was)?t.replace(was,()=>s.access):`${s.access}; ${t}`}}
+  if(j.rooms||!old)s.rooms=Object.fromEntries(Object.entries(nums(j.rooms)).filter(e=>e[1]));if(s.rooms&&!Object.keys(s.rooms).length)delete s.rooms;
   open(s);editing=false;save(true);setMode('list');window.scrollTo(0,0);const n=tally().left.filter(waiting).length;say(`${S.name} ${old?'updated':'is ready'}. ${n} to confirm.`)}
 $('openjob').onclick=()=>{$('jobfile').value='';$('jobfile').click()};
 $('jobfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>200000)return say('That isn’t an AppraisalBoy job file.',true);try{takeJob(await f.text())}catch{say('That file couldn’t be opened.',true)}};
