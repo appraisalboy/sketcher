@@ -56,6 +56,8 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 .it{border-bottom:1px solid var(--grid);padding:12px 0 14px;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;align-items:start}.it>b{font-size:20px;line-height:28px}.it small{display:block;font-size:16px;font-weight:500;color:var(--soft)}
 #checks .form{display:flex;margin:14px 0 0}.form b{font-size:20px;margin-right:4px}.form button{min-width:72px;font-size:20px}
 .sub[hidden]{display:none}.tick{width:26px;height:26px;border:2px solid var(--soft);border-radius:50%;position:relative}.done .tick{background:#176b2c;border-color:#176b2c}.done .tick::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(42deg)}
+#checks .lefts{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}#checks .lefts h2{margin:0}.lefts .donebtn{flex:none}
+.calc{flex-basis:100%;border-left:4px solid var(--tape);padding:4px 0 4px 12px}.calc b{display:block;font-size:19px;line-height:1.3}
 .pre{grid-column:2;display:flex;align-items:center;gap:10px;border:2px dashed #1f6fe0;border-radius:10px;background:#e9f1fe;color:#06285e;padding:8px 8px 8px 12px;margin-top:4px}.pre div{flex:1}.pre b{display:block;font-size:19px;line-height:1.25}.pre small{color:#06285e}.pre button{flex:none;height:52px;padding:0 16px;background:#1f6fe0;color:#fff;font-size:18px;font-weight:700}.pre.was{border:0;background:none;padding:0;margin:0;color:var(--soft);font-size:16px}
 .ans{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ans button{background:none;border:2px solid var(--soft);padding:0 14px;height:46px;font-weight:600}.ans button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ans input{background:none;border:2px solid var(--soft);border-radius:8px;height:46px;padding:0 12px;font-size:18px;flex:1 1 12em}.ans input.ft{flex:0 0 6em;font-weight:700}.ans input.yr{flex:0 1 11em}.ans label{display:flex;align-items:center;gap:8px;font-weight:600}
@@ -372,7 +374,11 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'
 const KEY='wall-sketcher';
 const area0=()=>({name:'Level 1',from:null,first:0,walls:[]});
 const fresh=()=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',parts:[area0()],updated:0});
-const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){v.parts=[{...area0(),first:v.first=='left'?180:0,walls:v.walls||[]}];delete v.walls;delete v.first}if(v.list)try{v.list=migList(v.list)}catch{}return v};
+const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){v.parts=[{...area0(),first:v.first=='left'?180:0,walls:v.walls||[]}];delete v.walls;delete v.first}if(v.list)try{v.list=migList(v.list)}catch{}
+  try{ // a basement percentage that came with a job is only something to compare with
+    const p=v.pre?.bsmt,l=v.list?.bsmt;if(p?.x?.fin){v.finGuess={v:String(p.x.fin).replace(/%/g,'').trim(),src:p.src||'job'};delete p.x;if(!p.c?.length&&!p.t)delete v.pre.bsmt}
+    if(l?.x){delete l.x;if(!l.c?.length&&!l.t)delete v.list.bsmt}}catch{}
+  return v};
 let namePos={},S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,starting=false,startFrom=null,inner=false,naming=null,keepOn=false,whole=false,nudging=false,cutting=false,ptWall=null,swap=null,trim=false,done='',seeAll=false,pin=null,drop=null,msel=null,view=null,openWalls=false,openParts=new Set(),V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};mode=/^(notes|rooms|symbols|list)$/.test(o.mode)?o.mode:'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
 const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':'';if(mode=='list')$('entry').textContent=m};
@@ -830,13 +836,21 @@ function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date
   notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true);if(how!='laser')tickShots(text,id)}
 function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);for(const k in S.list||{})if(S.list[k].by==id)delete S.list[k];save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
-function setMode(m){leaveInner();prune();mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Room labels.':m=='symbols'?'Symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
+function setMode(m){keepRow=null;leaveInner();prune();mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Room labels.':m=='symbols'?'Symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
 /* Checklist: things photos don't show. c: tap choices (one, or several with many), t: a text box, ft: length boxes.
    sub: follow-up questions. w: the answers that open it (always open without one), o: its choices, num or money: a number box, req: needed before the item counts as done.
    not: answers that close it, after: the box that must be filled first, on: the only report form that asks for it. */
 const AGES=['Less than 1 year','1-5 years','5-10 years','10 or more years'],UPD=['Fully updated','Partially updated','Not updated'],
   AGES6=['Less than 1 year','1-5 years','6-10 years','11-15 years','Unknown'],UPD6=['Remodeled','Updated','Not updated'];
 const form=()=>S.form=='2.6'?'2.6':'3.6';
+/* Basement finish always comes from the sketch, never from a pre-filled number. Counts every area on a floor with a basement in it, except the ones that aren't basement living or storage space. */
+function basement(){
+  const L=lay(),v=S.parts.map((p,i)=>({p,i})).filter(({p,i})=>L[i].closed&&!p.cut&&!p.int),of=n=>/basement|bsmt/i.test(n),base=new Set(v.filter(({p})=>of(p.name)).map(({i})=>rootOf(i)));let fin=0,all=0;
+  for(const{p,i}of v){if(!base.has(rootOf(i))||/garage|carport|crawl|deck|porch|patio|shed|outbuilding|open to|\b(level|floor) ?\d|\b(first|second|main|upper)\b/i.test(p.name)&&!of(p.name)||/garage|crawl/i.test(p.name))continue;all+=L[i].area;if(finished(p.name))fin+=L[i].area}
+  return all?{pct:Math.round(fin/all*100),fin,all}:null}
+const sqft=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),guessText=()=>S.finGuess?`${S.finGuess.v}% (${S.finGuess.src})`:'';
+function calcHTML(){const b=basement(),g=guessText();return`<div class="calc">${b?`<b>${b.pct}% finished, from your sketch</b><small>${sqft(b.fin)} finished of ${sqft(b.all)} sq ft${g?`. Pre-filled guess was ${esc(g)}`:''}</small>${b.fin?'':'<small>If part of it is finished, split it off and name that part Fin’d Basement.</small>'}`:`<b>Finished %: draw the basement to get this</b>${g?`<small>Pre-filled guess ${esc(g)}, not used</small>`:''}`}</div>`}
+const calcText=()=>{if(form()!='2.6')return'';const b=basement(),g=guessText();return b?`\nBasement finished, measured from the sketch: ${b.pct}% (${sqft(b.fin)} of ${sqft(b.all)} sq ft)`:g?`\nBasement finished: not on the sketch yet. Pre-filled guess ${g}, not measured`:''};
 const LIST=[
  ['Outside',[
   {k:'door',on:'3.6',n:'Front door elevation',ft:1,s:'Ground to the floor at the door'},
@@ -865,7 +879,7 @@ const LIST=[
   {k:'cool',n:'Cooling',c:['Central','Mini-split','Window units','None'],many:1},
   {k:'alarm',n:'Smoke and CO detectors',c:['Smoke','CO','None seen'],many:1},
   {k:'attic',on:'2.6',n:'Attic access and use',c:['None','Drop stair','Stairs','Scuttle','Floor','Finished','Heated'],many:1},
-  {k:'bsmt',on:'2.6',n:'Basement',c:['None of these','Outside entry/exit','Sump pump'],many:1,sub:[{f:'fin',n:'Finished, % (skip if no basement)',num:1}]},
+  {k:'bsmt',on:'2.6',n:'Basement',c:['None of these','Outside entry/exit','Sump pump'],many:1,calc:basement},
   {k:'evid',on:'2.6',n:'Signs of problems',s:'Anywhere in the house, basement or crawl space',c:['None seen','Infestation','Dampness','Settlement'],many:1,t:'Where'},
   {k:'stove',on:'2.6',n:'Woodstoves',c:['None','1','2','3']},
   {k:'ffl',on:'2.6',n:'Interior floors',c:['Hardwood','Laminate','Vinyl','Carpet','Tile'],many:1,t:'Condition'},
@@ -942,8 +956,15 @@ function roomRows(q){const v=q.kinds.flatMap(kind=>{const of=roomCount(kind);ret
 const leftText=()=>{const t=tally(),n=t.left.filter(waiting).length;return t.left.length?`${t.left.length} of ${t.all} left${n?`, ${n} to confirm`:''}`:'All done'};
 /* S.access is how to get in (Supra, or a lockbox code). It starts in the notes box of the GETIN item, doesn't count as an answer, and is left out of what gets sent. */
 const GETIN='Getting in and out',headRow=h=>({k:'head:'+h.n,n:h.n,s:h.s,tick:1,t:'Notes',getin:h.n==GETIN});
+/* This house's own items, in the order he walks: getting in, outside, what the measuring settles, then inside. A job can say which with at: out, size or in. Otherwise it goes by the words. */
+const OUT_=/\b(garage|carport|well|septic|drain\w*|driveway|entrance|gravel|lot|line|lines|pins?|fence|road|street|easement|encroach\w*|sheds?|barn|outbuildings?|yard|deck|porch|patio|roof|gutters?|siding|chimney|pool|creek|stream|pond|flood\w*|views?|slope|retaining|exterior|outside|outdoors?|solar|tank|acreage|site|land)\b/i,
+  IN_=/\b(damp\w*|moisture|mold|leak\w*|seepage|kitchen|baths?|bathroom|bedrooms?|basement|attic|crawl\w*|ceilings?|floors?|flooring|hvac|furnace|heat\w*|fireplace|\w*stove|electric\w*|panel|plumbing|appliances?|stairs?|utility|downstairs|upstairs|rooms?|inside|interior|indoors?)\b/i,
+  SIZE_=/\b(sizes?|square f\w+|sq ?ft|gla|measure\w*|dimensions?|living area)\b/i;
+function whereIs(h){if(h.n==GETIN)return'first';if(/^(out|size|in)$/.test(h.at))return h.at;if(SIZE_.test(h.n))return'size';
+  for(const t of[h.n,(h.s||'').replace(/\bas well\b/gi,'')]){const o=OUT_.test(t),i=IN_.test(t);if(o!=i)return o?'out':'in'}return'in'}
 /* Every item to show, with ceiling heights, kitchens, baths and photos spelled out. */
-function items(all){return(all||!S.heads?.length?[]:[['For this house',S.heads.map(headRow)]]).concat(LIST,mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)&&(!q.on||q.on==form())).map(q=>!all&&q.c26&&form()=='2.6'?{...q,c:q.c26}:q).flatMap(q=>all?[q]:q.heights?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1,level:l})):q.kinds?roomRows(q):q.shots?shots().map(x=>({k:'shot:'+x.k,n:x.n+' photo',shot:x.k,tick:1})):[q])]).filter(g=>g[1].length)}
+function items(all){const hs=all?[]:S.heads||[],at=w=>hs.filter(h=>whereIs(h)==w).map(headRow),lists=!hs.length?LIST:[['First',at('first')],['Outside, for this house',at('out')],LIST[0],['Once you’ve measured',at('size')],['Inside, for this house',at('in')],...LIST.slice(1)];
+  return[].concat(lists,mylist.own.length?[['My items',mylist.own.map(n=>({k:'own:'+n,n,own:1,c:['Done','N/A'],t:'Notes'}))]]:[]).map(([g,v])=>[g,v.filter(q=>all||!mylist.off.includes(q.k)&&(!q.on||q.on==form())).map(q=>!all&&q.c26&&form()=='2.6'?{...q,c:q.c26}:q).flatMap(q=>all?[q]:q.heights?levels().map(l=>({k:'ceil:'+l,n:'Ceiling height, '+l,ft:1,level:l})):q.kinds?roomRows(q):q.shots?shots().map(x=>({k:'shot:'+x.k,n:x.n+' photo',shot:x.k,tick:1})):[q])]).filter(g=>g[1].length)}
 /* Answers saved before the choices changed. Anything without an exact match is kept as it was. */
 function migList(l){
   if(!l)return l;const n={...l},to=(a,m)=>({...a,...(a.c&&{c:a.c.map(x=>m[x]||x)})}),U={Fully:'Fully updated',Partly:'Partially updated'};
@@ -971,23 +992,33 @@ const waiting=q=>!!S.pre?.[q.k]&&!S.list?.[q.k],same=(q,p)=>{const a=got(q.k),e=
 function preHTML(q){const p=S.pre?.[q.k];if(!p)return'';const t=esc(said(q,p)),f=esc(p.src);
   return waiting(q)?`<div class="pre"><div><b>${t}</b><small>From ${f}${p.note?`. ${esc(p.note)}`:''}</small></div><button data-ok="1" aria-label="Confirm ${esc(q.n)}: ${t}">Confirm</button></div>`:`<div class="pre was">${same(q,p)?`Matches ${f}`:`Pre-filled as: ${t} (${f})`}</div>`}
 function rowHTML(q){const a=got(q.k),c=withOld(q.tick?['Done']:q.c||[],a.c);
-  return`<div class="it ${isDone(q)?'done':''}" data-it="${esc(q.k)}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b>${preHTML(q)}<div class="ans">${c.map(x=>chip(`data-c="${esc(x)}"`,x,a.c?.includes(x))).join('')}${open4(q,a).map(u=>subHTML(q,a,u)).join('')}${
-    q.ft?q.level?[a,...(a.more||[])].map((m,h)=>heightHTML(q,m,h)).join('')+'<button class="add" data-hadd="1">Add height</button>':heightHTML(q,a,0):q.t||a.t?`<input autocomplete="off" maxlength="300" placeholder="${esc(q.t||'Note')}" aria-label="${esc(q.n)}: ${esc(q.t||'Note')}" value="${esc(a.t||'')}">`:''}${q.drop?`<button class="x" data-rdrop="${esc(q.kind)}">Remove ${esc(q.n.replace(/ updates$/,''))}</button>`:''}</div></div>${q.adds?`<div class="adds">${q.adds.map(x=>`<button class="add" data-radd="${esc(x)}">Add ${esc(x=='Kitchen'?'kitchen':x=='Bath'?'bath':'1/2 bath')}</button>`).join('')}</div>`:''}`}
+  return`<div class="it ${isDone(q)?'done':''}" data-it="${esc(q.k)}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.s?`<small>${esc(q.s)}</small>`:''}</b>${preHTML(q)}<div class="ans">${c.map(x=>chip(`data-c="${esc(x)}"`,x,a.c?.includes(x))).join('')}${open4(q,a).map(u=>subHTML(q,a,u)).join('')}${q.calc?calcHTML():''}${
+    q.ft?q.level?[a,...(a.more||[])].map((m,h)=>heightHTML(q,m,h)).join('')+'<button class="add" data-hadd="1">Add height</button>':heightHTML(q,a,0):q.t||a.t?`<input autocomplete="off" maxlength="300" placeholder="${esc(q.t||'Note')}" aria-label="${esc(q.n)}: ${esc(q.t||'Note')}" value="${esc(a.t||'')}">`:''}${q.drop?`<button class="x" data-rdrop="${esc(q.kind)}">Remove ${esc(q.n.replace(/ updates$/,''))}</button>`:''}</div></div>${addsHTML(q)}`}
+/* Finished items drop off the list. The one being worked on stays until something else is tapped, so there's time to pick a second answer. */
+let keepRow=null;const hiding=()=>mylist.hide!==false,gone=q=>hiding()&&isDone(q)&&q.k!=keepRow;
+const addsHTML=q=>q.adds?`<div class="adds">${q.adds.map(x=>`<button class="add" data-radd="${esc(x)}">Add ${esc(x=='Kitchen'?'kitchen':x=='Bath'?'bath':'1/2 bath')}</button>`).join('')}</div>`:'';
+const doneCount=()=>items().flatMap(g=>g[1]).filter(q=>!q.shot&&isDone(q)).length;
+const doneBtn=()=>{const n=doneCount();return`<button class="line donebtn" data-hide="1"${n?'':' hidden'}>${hiding()?`Show ${n} done`:`Hide ${n} done`}</button>`};
+/* Redraws the list with the same row, or the one after it, still under the finger. */
+function steady(k,go){const sc=innerWidth>=820?$('checks'):window,row=x=>[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==x),ks=[...$('checks').querySelectorAll('.it')].map(e=>e.dataset.it),i=ks.indexOf(k),at=row(k)?.getBoundingClientRect().top;go();if(at===undefined)return;const e=ks.slice(i).map(row).find(Boolean)||ks.slice(0,i).reverse().map(row).find(Boolean);if(e)sc.scrollBy(0,e.getBoundingClientRect().top-at)}
 function renderList(){
   renderLeft();  listCount();if(mode!='list')return;const box=$('checks');if(box.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
   if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.on?`<small>${q.on} only</small>`:''}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
   const t=tally();
-  box.innerHTML=`<div class="ans form" role="group" aria-label="Report form"><b>Report form</b>${['3.6','2.6'].map(x=>chip(`data-form="${x}"`,x,form()==x)).join('')}</div><h2>${leftText()}</h2>`+items().map(([g,v])=>`<h2>${esc(g)}</h2>`+shotChips(v)+v.filter(q=>!q.shot).map(rowHTML).join('')).join('')+'<p><button class="line" data-edit="1">Change the list</button></p>';
+  box.innerHTML=`<div class="ans form" role="group" aria-label="Report form"><b>Report form</b>${['3.6','2.6'].map(x=>chip(`data-form="${x}"`,x,form()==x)).join('')}</div><div class="lefts"><h2>${leftText()}</h2>${doneBtn()}</div>`+items().map(([g,v])=>{const h=shotChips(v)+v.filter(q=>!q.shot).map(q=>gone(q)?addsHTML(q):rowHTML(q)).join('');return h?`<h2>${esc(g)}</h2>`+h:''}).join('')+'<p class="acts"><button class="line" data-edit="1">Change the list</button></p>';
   showAim()}
 const find=k=>items().flatMap(g=>g[1]).find(q=>q.k==k);
 function setItem(k,f){const l=S.list??={},a=l[k]={...l[k]};f(a);const on=o=>o&&Object.values(o).some(x=>x?.length);if(!a.c?.length&&!a.t?.trim()&&!on(a.f)&&!on(a.x)&&!a.more?.length)delete l[k];save(true)}
-function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e){e.classList.toggle('done',isDone(find(k)));const z=e.querySelector('.pre');if(z)z.outerHTML=preHTML(find(k))}const h=$('checks').querySelector('h2');if(h)h.textContent=leftText();listCount()}
+function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e){e.classList.toggle('done',isDone(find(k)));const z=e.querySelector('.pre');if(z)z.outerHTML=preHTML(find(k))}const h=$('checks').querySelector('h2');if(h)h.textContent=leftText();const z=$('checks').querySelector('.donebtn');if(z)z.outerHTML=doneBtn();listCount()}
 /* aim is the height box the next laser reading goes into. */
 function showAim(){$('checks').querySelectorAll('.h').forEach(e=>e.classList.toggle('aim',!!aim&&e.closest('.it').dataset.it==aim.k&&+e.dataset.h==aim.h))}
 function aimAt(k,h){aim=k?{k,h}:null;showAim()}
 const setMore=(k,h,f)=>setItem(k,a=>{a.more=(a.more||[]).map((m,i)=>i+1==h?f({...m}):m)});
-$('checks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+$('checks').onclick=e=>{const b=e.target.closest('button'),k=b?.closest('.it')?.dataset.it;if(!b)return;if(!k||editing)return tapList(e);
+  const q=find(k),quick=q?.tick||b.dataset.ok;keepRow=k;steady(k,()=>{tapList(e);const now=find(k);if(quick&&hiding()&&now&&isDone(now)){keepRow=null;say(`${now.n}: done. Show done brings it back.`)}renderList()})};
+const tapList=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.edit){editing=!editing;renderList();return window.scrollTo(0,0)}
+  if(d.hide){mylist.hide=!hiding();keepRow=null;keepList();renderList();return window.scrollTo(0,0)}
   if(d.shot){flipShot(d.shot);return renderList()}
   if(d.form){document.activeElement?.blur?.();aim=null;S.form=d.form;save(true);return renderList()}
   if(d.off){const i=mylist.off.indexOf(d.off);i<0?mylist.off.push(d.off):mylist.off.splice(i,1);keepList();return renderList()}
@@ -1010,10 +1041,10 @@ $('checks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=
   b.parentNode.querySelectorAll('[data-c]').forEach(z=>z.setAttribute('aria-pressed',!!got(k).c?.includes(z.dataset.c)));markRow(k)};
 $('left').onclick=e=>{const b=e.target.closest('button');if(!b)return;flipShot(b.dataset.shot);say(`Ticked off ${b.dataset.shot}. Tap it on the List tab to take that back.`);render()};
 $('checks').oninput=e=>{const w=e.target.closest('.it');if(w?.dataset.it){const k=w.dataset.it;const v=e.target.value,h=+e.target.closest('.h')?.dataset.h||0,x=e.target.dataset.x;if(x){setItem(k,a=>{a.x={...a.x,[x]:v}});const u=find(k)?.sub?.find(u=>u.after==x);if(u){if(!v.trim())setItem(k,a=>{if(a.f)delete a.f[u.f]});const z=w.querySelector(`[data-after="${x}"]`);if(z){z.hidden=!v.trim();if(z.hidden)z.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',false))}}}else if(h)setMore(k,h,m=>({...m,t:v}));else setItem(k,a=>{a.t=v});markRow(k)}};
-$('checks').addEventListener('focusin',e=>{const h=e.target.closest('.h');if(h)aimAt(h.closest('.it').dataset.it,+h.dataset.h)});
+$('checks').addEventListener('focusin',e=>{const w=e.target.tagName=='INPUT'&&e.target.closest('.it');if(w&&w.dataset.it)keepRow=w.dataset.it;const h=e.target.closest('.h');if(h)aimAt(h.closest('.it').dataset.it,+h.dataset.h)});
 $('checks').onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();e.target.id=='ownname'?$('checks').querySelector('[data-addown]').click():e.target.blur()}};
 window.listLaser=feet=>{const q=aim&&find(aim.k),{h}=aim||{};if(!q?.ft||h&&!got(q.k).more?.[h-1]){aim=null;showAim();return say(`Laser: ${feet.toFixed(2)} ft. Tap a height box first, then shoot.`,true)}
-  const v=String(Math.round(feet*10)/10);if(h)setMore(q.k,h,m=>({...m,t:v}));else setItem(q.k,a=>{a.t=v});aim=null;if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${q.n}: ${v} ft.`);beep(true,true)};
+  const v=String(Math.round(feet*10)/10);if(h)setMore(q.k,h,m=>({...m,t:v}));else setItem(q.k,a=>{a.t=v});keepRow=q.k;aim=null;if($('checks').contains(document.activeElement))document.activeElement.blur();renderList();say(`${q.n}: ${v} ft.`);beep(true,true)};
 /* One line of text for an item, for the notes that get sent. */
 const answer=q=>`${q.as||q.n}: ${said(q,got(q.k))}`;
 function said(q,a){if(q.k=='head:'+GETIN&&S.access&&a.t)a={...a,t:a.t.split(S.access).join('').trim()};const ft=t=>/^[\d.]+$/.test(t)?t+' ft':t,sub=open4(q,a),v=u=>(a.f?.[u.f]||[]).join(' + '),x=u=>a.x?.[u.f]?.trim(),out=[];
@@ -1023,8 +1054,8 @@ function said(q,a){if(q.k=='head:'+GETIN&&S.access&&a.t)a={...a,t:a.t.split(S.ac
   return out.join('; ')}
 /* The definition behind a saved answer whose row isn't on the list right now. */
 function defOf(k){if(/^head:/.test(k))return{k,n:k.slice(5)};const[a,b,i]=k.split(':');if(a=='ceil')return{k,n:'Ceiling height, '+k.slice(5),ft:1,level:k.slice(5)};if(/^(kit|bath)6?$/.test(a)&&b){const w=roomRow(a,b,+i,+i>1?2:1);return{...w,n:w.n+(a.endsWith('6')?' (2.6 choices)':' (3.6 choices)')}}return LIST.flatMap(g=>g[1]).find(q=>q.k==k)||{k,n:k.replace(/^own:/,'')}}
-const listText=()=>{const S0=S.list||{};if(!Object.keys(S0).length&&!S.pre)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k));
-  const left=v.filter(q=>!isDone(q)&&!q.shot&&!waiting(q)).map(q=>q.n),unok=v.filter(waiting).map(q=>`\n  ${q.n}: ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),diff=v.filter(q=>S.pre?.[q.k]&&!waiting(q)&&!same(q,S.pre[q.k])).map(q=>`\n  ${q.n}: was ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),ph=v.filter(q=>q.shot),yes=ph.filter(isDone).map(q=>q.shot),no=ph.filter(q=>!isDone(q)).map(q=>q.shot);return`Checklist (UAD ${form()})\n`+v.filter(q=>(isDone(q)||S0[q.k]&&!(q.getin&&!said(q,got(q.k))))&&!q.shot).map(answer).concat(Object.keys(S0).filter(k=>!seen.has(k)&&!/^shot:/.test(k)).map(k=>answer(defOf(k)))).join('\n')+(left.length?'\nBlank or unfinished: '+left.join(', '):'')+(unok.length?'\nPre-filled but NOT confirmed on site:'+unok.join(''):'')+(diff.length?'\nChanged from the pre-fill:'+diff.join(''):'')+(ph.length?`\nPhotos ticked off: ${yes.join('; ')||'none'}\nPhotos not ticked off: ${no.join('; ')||'none'}`:'')};
+const listText=()=>{const S0=S.list||{};if(!Object.keys(S0).length&&!S.pre&&!S.finGuess)return'';const v=items().flatMap(g=>g[1]),seen=new Set(v.map(q=>q.k));
+  const left=v.filter(q=>!isDone(q)&&!q.shot&&!waiting(q)).map(q=>q.n),unok=v.filter(waiting).map(q=>`\n  ${q.n}: ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),diff=v.filter(q=>S.pre?.[q.k]&&!waiting(q)&&!same(q,S.pre[q.k])).map(q=>`\n  ${q.n}: was ${said(q,S.pre[q.k])} (${S.pre[q.k].src})`),ph=v.filter(q=>q.shot),yes=ph.filter(isDone).map(q=>q.shot),no=ph.filter(q=>!isDone(q)).map(q=>q.shot);return`Checklist (UAD ${form()})\n`+v.filter(q=>(isDone(q)||S0[q.k]&&!(q.getin&&!said(q,got(q.k))))&&!q.shot).map(answer).concat(Object.keys(S0).filter(k=>!seen.has(k)&&!/^shot:/.test(k)).map(k=>answer(defOf(k)))).join('\n')+calcText()+(left.length?'\nBlank or unfinished: '+left.join(', '):'')+(unok.length?'\nPre-filled but NOT confirmed on site:'+unok.join(''):'')+(diff.length?'\nChanged from the pre-fill:'+diff.join(''):'')+(ph.length?`\nPhotos ticked off: ${yes.join('; ')||'none'}\nPhotos not ticked off: ${no.join('; ')||'none'}`:'')};
 function renderNotes(){
   const on=mode=='notes',rm=rooming_(),v=mine();document.body.classList.toggle('drawing',mode=='walls'||rm);$('ty').setAttribute('aria-pressed',mode=='symbols');document.body.classList.toggle('notes',on);document.body.classList.toggle('walls',mode=='walls');document.body.classList.toggle('rooms',rm);
   $('tn').setAttribute('aria-pressed',on);$('tw').setAttribute('aria-pressed',mode=='walls');$('tr').setAttribute('aria-pressed',mode=='rooms');$('rk').hidden=!rm;
@@ -1252,7 +1283,7 @@ function takeJob(text){
   const old=Object.values(all).find(s=>s.job==str(j.job,40)),s=old?JSON.parse(JSON.stringify(old)):fresh();
   // a short update can carry just what changed; anything it leaves out stays as it was
   s.job=str(j.job,40);if(j.pre||!old)s.pre=pre;if(j.shots||!old)s.shots=[].concat(j.shots||[]).map(x=>str(x,60));
-  if(j.heads||!old)s.heads=[].concat(j.heads||[]).map(h=>({n:str(h?.n,80),s:str(h?.s,400)})).filter(h=>h.n);
+  if(j.heads||!old)s.heads=[].concat(j.heads||[]).map(h=>({n:str(h?.n,80),s:str(h?.s,400),...(/^(out|size|in)$/.test(h?.at)&&{at:h.at})})).filter(h=>h.n);
   if(!old){s.name=str(j.name,120);s.form=j.form=='2.6'?'2.6':'3.6';s.count=nums(j.count);s.list={}}
   if(j.access){const was=s.access,k='head:'+GETIN,l=s.list??={};s.access=str(j.access,120);if(!s.heads?.some(h=>h.n==GETIN))s.heads=[{n:GETIN,s:''},...s.heads||[]];const t=l[k]?.t?.trim()||'';l[k]={...l[k],t:!t||t==was?s.access:was&&t.includes(was)?t.replace(was,()=>s.access):`${s.access}; ${t}`}}
   if(j.rooms||!old)s.rooms=Object.fromEntries(Object.entries(nums(j.rooms)).filter(e=>e[1]));if(s.rooms&&!Object.keys(s.rooms).length)delete s.rooms;

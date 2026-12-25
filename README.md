@@ -5,3 +5,5 @@ Draws a house outline from wall lengths that are tapped, spoken, or sent by a Bo
 Sketches and notes stay on the device that made them. They are never stored in this repository.
 
 The checklist can open a job file (`takeJob` in index.html) that fills in an address and suggested answers to confirm. Job files hold details about real houses, so never commit them here. More than one chat edits this app: pull before you change it, and merge rather than force-push.
+
+Order of a house's own items (`heads`): getting in, outside, once measured, inside. Give each one `at`: `out`, `size` or `in`; without it the app guesses from the words. A basement finished percentage in a job (`pre.bsmt.x.fin`) is only shown as a guess. The app works out the real one from the sketch, so never report the pre-filled number.
