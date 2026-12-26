@@ -19,3 +19,10 @@ More job fields. Keep real names, numbers and lockbox codes out of this reposito
 - `pre.gas` for propane: `{"src":"MLS","c":["Propane"],"f":{"tank":["Buried"],"own":["Leased"]}}`. `tank` is Above ground, Buried or Not sure. `own` is Owned, Leased or Not sure. Leave out what the records don't say.
 
 Loading a job again keeps an appointment or number fixed on the tablet unless the job's own value has changed.
+
+What comes back from an inspection:
+
+- A floor marked "Measured inside" lists the raw inside lengths, then the area and lengths with the wall thickness added. Report the "to the outside" area; the thickness has already been added, so don't add it again.
+- `bsfin` is the 3.6 basement item (No basement, Unfinished, Partly finished, Finished). It can be pre-filled in `pre`. The finished percentage still comes only from the sketch.
+- Sloped ceilings come back with a high side, a low side, and whether at least half the floor is 7 ft or more.
+- `ext` is outside problems he saw himself. "Known problems" is only what the owner said.
