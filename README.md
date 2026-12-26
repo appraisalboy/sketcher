@@ -9,3 +9,13 @@ The checklist can open a job file (`takeJob` in index.html) that fills in an add
 Order of a house's own items (`heads`): getting in, outside, once measured, inside. Give each one `at`: `out`, `size` or `in`; without it the app guesses from the words. A basement finished percentage in a job (`pre.bsmt.x.fin`) is only shown as a guess. The app works out the real one from the sketch, so never report the pre-filled number.
 
 Sizes from records go in `sizes`, not in a checklist item: `[{"n":"Main level","src":{"MLS":1236,"County":1196}},{"n":"Basement finished","src":{...}},{"n":"Basement unfinished","src":{...}}]`. The app compares them with the sketch and flags any floor that is more than 5% off from every source.
+
+More job fields. Keep real names, numbers and lockbox codes out of this repository.
+
+- `appointment`: `"2026-12-29T10:00"`, local time with no time zone. Shows at the top of the list, in red on any other day.
+- `kind`: `"refi"`, `"purchase"` or `"listing"`. Sets whether the list says Ask the owner or Ask the agent.
+- `people`: `[{"role":"owner","name":"...","phone":"..."}]`, with `role` `owner` or `agent`. On a refinance, list each borrower. On a purchase or listing, list the agent, and put lockbox details in `access`. Don't put names or numbers in `heads`; `people` and `access` are left out of what gets sent.
+- `shots`: add an amenity only when the records show one. Use these names so they aren't listed twice: View, Porch, Patio, Deck, Shed, Driveway parking, Fence, Pool or hot tub, Barn or outbuilding, Guest house, Creek, pond or dock, Outdoor kitchen or fire pit, Balcony, Sport court, Generator, Sauna, Wet bar or second kitchen, Elevator, Garage, Carport, Solar panels, Fireplace, Woodstove, Propane tank.
+- `pre.gas` for propane: `{"src":"MLS","c":["Propane"],"f":{"tank":["Buried"],"own":["Leased"]}}`. `tank` is Above ground, Buried or Not sure. `own` is Owned, Leased or Not sure. Leave out what the records don't say.
+
+Loading a job again keeps an appointment or number fixed on the tablet unless the job's own value has changed.
