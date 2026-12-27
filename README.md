@@ -26,3 +26,5 @@ What comes back from an inspection:
 - `bsfin` is the 3.6 basement item (No basement, Unfinished, Partly finished, Finished). It can be pre-filled in `pre`. The finished percentage still comes only from the sketch.
 - Sloped ceilings come back with a high side, a low side, and whether at least half the floor is 7 ft or more.
 - `ext` is outside problems he saw himself. "Known problems" is only what the owner said.
+- `ffl` (interior floors, 2.6) choices are Hardwood, Laminate, Vinyl plank, Vinyl, Carpet, Tile and Other. The buttons for Hardwood and Vinyl plank read Wood and LVP. Pre-fill any other floor by name in `c`, like `["Tile","Concrete"]`; the app shows it as Other with the name filled in. `fbf` (bath floors) also has Vinyl plank.
+- `count` for Kitchen, Bath and 1/2 Bath also sets how many of each are on the photo list.
