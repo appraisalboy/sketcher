@@ -566,6 +566,16 @@ function takePop(){const o=popNow();if(!o)return false;run([{len:Math.round(o.t*
 /* ---- a plan's shape to draw over ----
    A job can bring outlines from a floor plan (S.plans). They have no lengths and never count as walls. A part drawn over one has plan:{g,x,y}: which one, and where its origin sits from the part's first corner. */
 const planUsed=g=>S.parts.some(p=>p.plan?.g==g),planOf=i=>{const p=S.parts[i],G=p?.plan&&S.plans?.[p.plan.g];return G&&{G,p}};
+/* A spot inside a shape for its name: the middle, or the middle of its roomiest strip when a wraparound shape has its middle outside. */
+function midOf(v){const X=v.map(q=>q.x),Y=v.map(q=>q.y),a=Math.min(...X),b=Math.max(...X),d=Math.min(...Y),e=Math.max(...Y),m={x:(a+b)/2,y:(d+e)/2};if(inside(m,v))return m;
+  let best=m,top=-1;for(let i=1;i<24;i++)for(let j=1;j<24;j++){const q={x:a+(b-a)*i/24,y:d+(e-d)*j/24};if(!inside(q,v))continue;const run=(dx,dy)=>{let n=0;for(let k=1;k<24&&inside({x:q.x+dx*k*(b-a)/24,y:q.y+dy*k*(e-d)/24},v);k++)n=k;return n},l=run(-1,0),t=run(1,0),u=run(0,1),w=run(0,-1),sc=Math.min(l,t)*3+Math.min(u,w);if(sc>top){top=sc;best=q}}
+  return best}
+/* A small miss at the last corner. The longest wall that runs that way takes it up, and the message says which. */
+function smallMiss(){const p=P(),T=lay()[cur];if(p.cut||p.int||p.from||sel>=0||pend!==null||held!==null||T.closed||p.walls.length<4||T.gap>.5||p.walls.some(w=>w.gap))return null;
+  const fix=[];for(const[g,ang]of[[T.gx,0],[T.gy,90]]){if(Math.abs(g)<.005)continue;let k=-1;T.hs.forEach((h,i)=>{const o=Math.abs(norm(h-ang));if((o<.01||o>179.99)&&(k<0||p.walls[i].len>p.walls[k].len))k=i});if(k<0)return null;fix.push({k,by:Math.abs(norm(T.hs[k]-ang))<.01?g:-g})}
+  return fix.length?fix:null}
+function takeUp(){const v=smallMiss();if(!v)return;snap();const p=P(),n=lay()[cur].closed,num=numberer(S.parts,lay()),t=v.map(({k,by})=>{const w=p.walls[k],old=w.len;w.len=Math.round((old+by)*1e4)/1e4;return`wall ${num(cur,k)} to ${num(cur,k+1)} went from ${fmt(old)} to ${fmt(w.len)}`});
+  sel=-1;const T=lay()[cur];if(!T.closed){restore(past.pop());return say('Couldn’t close it.',true)}say(`Closed, ${T.area.toFixed(1)} sq ft. ${t.join(', and ').replace('wall','Wall')} to take up the miss.`+planFill());beep(true);save();render()}
 function startPlan(g){prune();sweep();calm();pend=held=null;planPick=g;V={z:1,x:0,y:0};seeAll=false;say(`${S.plans[g].n}. Tap the numbered corner you’re starting from.`);render();showDraw()}
 function planCorner(c){const g=planPick,G=S.plans[g],q=G.p[c],xs=lay().flatMap((T,i)=>S.parts[i].walls.length?T.p.map(z=>z.x):[]);snap();if(any())freeze();
   const a={name:G.n,from:null,first:0,walls:[],plan:{g,x:-q.x,y:-q.y},at:{x:(xs.length?Math.max(...xs)+12-Math.min(...G.p.map(z=>z.x)):0)+q.x,y:q.y}};
@@ -738,7 +748,7 @@ function lineUp(){
   calm();seeAll=true;say('Floors lined up. Undo puts them back.');save(true);render()}
 /* The floor to fill the screen with: the one being worked on, unless Fit asked for everything. */
 const floors=()=>S.parts.map((_,i)=>i).filter(i=>!S.parts[i].from&&S.parts[i].walls.length);
-const foc=()=>{if(seeAll||shape!==null)return null;const v=floors(),r=rootOf(cur);return v.length>1&&v.includes(r)?r:null};
+const foc=()=>{if(seeAll||shape!==null)return null;const v=floors(),r=rootOf(cur);return S.parts[r].plan&&!v.includes(r)&&v.length||v.length>1&&v.includes(r)?r:null};
 const zoomed=()=>V.z!=1||V.x!=0||V.y!=0;
 /* After a pinch the view holds still. If the drawing runs off the edge, it slides over. */
 function keepSeen(){if(!pin||!zoomed())return;const T=lay()[cur],e=T.p[P().walls.length],W=box.clientWidth,H=box.clientHeight-pin.low,k=V.z*pin.k,x=W/2+(e.x-pin.mx)*k+V.x,y=H/2-(e.y-pin.my)*k+V.y;if(x<40||x>W-40||y<40||y>H-20){V.x+=W/2-x;V.y+=H/2-y}}
@@ -762,7 +772,7 @@ function picture(W,H,o){
   const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
   if(o.live&&none&&!ghost&&!PO){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
   if(PO){const path=v=>`M${v.map(q=>f(X(q.x))+' '+f(Y(q.y))).join('L')}Z`,done=planPick===null&&L[pw].closed;
-    for(const e of PO.G.x||[]){const v=e.p.map(q=>({x:q.x+pz.x,y:q.y+pz.y})),m={x:(Math.min(...v.map(q=>q.x))+Math.max(...v.map(q=>q.x)))/2,y:(Math.min(...v.map(q=>q.y))+Math.max(...v.map(q=>q.y)))/2};s+=`<path d="${path(v)}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>`;if(e.n)s+=txt(X(m.x),Y(m.y),e.n,c.soft,14,0,600)}
+    for(const e of PO.G.x||[]){const v=e.p.map(q=>({x:q.x+pz.x,y:q.y+pz.y})),m=midOf(v);s+=`<path d="${path(v)}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>`;if(e.n&&!done)s+=txt(X(m.x),Y(m.y),e.n,c.soft,14,0,600)}
     s+=`<path d="${path(PP)}" stroke="#1f6fe0" stroke-width="${done?1.5:2.5}" stroke-dasharray="9 7" opacity="${done?.45:.8}"/>`;
     if(!done)for(const m of PO.G.m||[])if(m.k=='room')s+=txt(X(m.x+pz.x),Y(m.y+pz.y),m.n,c.soft,14,m.rot?-90:0,600);
     if(planPick!==null)PP.forEach((q,i)=>{const x=X(q.x),y=Y(q.y);labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="15" fill="${c.laser}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="17" font-weight="700" text-anchor="middle" dominant-baseline="central">${i+1}</text>`;tips+=`<circle class="tip" data-plan="1" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="26" fill="transparent"/>`})}
@@ -899,9 +909,9 @@ function hint(T,num){
   if(p.walls.some(w=>w.gap))return'There’s a gap in this outline. To fill it, tap Start here, then a corner next to it.';
   if(n<2)return'Tap a length and an arrow, or Enter to keep going straight.';
   const ax=Math.abs(T.gx),ay=Math.abs(T.gy);
-  if(!p.from&&n>3&&T.gap<=2){const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft side to side`);if(ay>=.05)b.push(`${fmt(ay)} ft front to back`);return`Doesn’t close: off ${b.join(' and ')}. Recheck the walls that run ${ax>=.05&&ay>=.05?'both ways':ax>=.05?'side to side':'front to back'}.`}
+  if(!p.from&&n>3&&T.gap<=2){const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft side to side`);if(ay>=.05)b.push(`${fmt(ay)} ft front to back`);if(!b.length)b.push('less than an inch');return smallMiss()&&!entry?`Off by ${b.join(' and ')}. Tap Close it to take that up in the longest wall, or recheck a wall.`:`Doesn’t close: off ${b.join(' and ')}. Recheck the walls that run ${ax>=.05&&ay>=.05?'both ways':ax>=.05?'side to side':'front to back'}.`}
   const c=closer(T),d=norm(c.h-T.h);
-  if(ax<.05||ay<.05){if(Math.abs(d)<179)return`One more wall should close it: ${fmt(T.gap)} ft ${dirWord(c.h)}.`}
+  if(ax<.05||ay<.05){if(Math.abs(d)<179)return`One more wall should close it: ${fmt(T.gap)} ft ${dirWord(Math.abs(c.h/45-Math.round(c.h/45))<.02?Math.round(c.h/45)*45:c.h)}.`}
   const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft ${T.gx>0?'right':'left'}`);if(ay>=.05)b.push(`${fmt(ay)} ft ${T.gy>0?'up':'down'}`);
   return`Corner ${num(cur,0)} is ${b.join(' and ')}.`;
 }
@@ -1239,8 +1249,8 @@ function render(){
   $('entry').classList.toggle('empty',!entry);
   document.querySelectorAll('.dir').forEach(b=>{const h=heading(b.dataset.k),on=sel>=0?Math.abs(norm(h-T.hs[sel]))<.5:pend!==null&&Math.abs(norm(h-pend))<.5;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('del').hidden=sel<0;$('shdel').hidden=$('shname').hidden=shape===null;$('shin').hidden=shape===null||!!S.parts[shape].cut||!L[shape].closed||!(finished(S.parts[shape].name)||S.parts[shape].inT);$('shin').textContent=shape!==null&&S.parts[shape].inT?`Inside, ${fmt(S.parts[shape].inT)} ft walls`:'Measured inside';$('wside').hidden=sel<0||!p.inT||!T.closed||ptWall!==null;$('wside').textContent=p.walls[sel]?.nx?'It’s an outside wall':'Not an outside wall';$('shline').hidden=shape===null||levelRoots().length<2;$('cancel').textContent=shape!==null?'Done':'Cancel';$('cancel').hidden=shape===null&&sel<0&&!placing&&!adding&&!starting&&!p.cut;$('add').hidden=$('split').hidden=$('trim').hidden=$('start').hidden=$('inner').hidden=shape!==null||!!p.int||sel>=0||adding||starting||!!placing||!!p.cut;$('point').hidden=sel<0||!!ptWall||!!p.int;$('swap').hidden=!swap;$('idone').hidden=!p.int||sel>=0||starting||adding||!!placing;
-  $('close').textContent=p.cut?'Meet the wall':'Close it';
-  $('close').hidden=p.cut?shortfall()===null:!(sel<0&&!placing&&!adding&&!starting&&p.from&&!p.int&&!p.walls.some(w=>w.gap)&&n>1&&!T.closed&&closer(T).ok&&Math.abs(norm(closer(T).h-T.h))<179);
+  const miss=smallMiss();$('close').textContent=p.cut?'Meet the wall':'Close it';
+  $('close').hidden=p.cut?shortfall()===null:!miss&&!(sel<0&&!placing&&!adding&&!starting&&p.from&&!p.int&&!p.walls.some(w=>w.gap)&&n>1&&!T.closed&&closer(T).ok&&Math.abs(norm(closer(T).h-T.h))<179);
   const kind=adding?(startFrom?'s':cutting?'c':'a'):'';
   $('chips').hidden=!kind&&!placing;
   if(kind&&!($('chips').dataset.kind==kind&&$('other')))$('chips').innerHTML=(startFrom?['Deck','Porch','Patio','Garage','Living area','Unfinished','Crawl space','Fin’d Basement','Open to below']:cutting?['Garage','Porch','Living area','Unfinished','Crawl space','Fin’d Basement','Storage','Open to below']:[...(S.parts.some(p=>p.walls.length&&/\b(level ?1|main|first)\b/i.test(p.name))?[]:['Level 1']),'Deck','Porch','Patio','Garage','Shed','Level 2','Basement']).map(x=>`<button data-a="${x}">${x}</button>`).join('')+'<input id="other" placeholder="Other name" aria-label="Other name" maxlength="40"><button data-a="">Use name</button>';
@@ -1250,7 +1260,7 @@ function render(){
   $('plans').hidden=!(planPick!==null||free&&plans.length||has&&!$('add').hidden);
   $('plans').innerHTML=planPick!==null?'<button data-g="x">Cancel</button>':(free?plans.map(g=>`<button data-g="${g}">Draw over plan: ${esc(S.plans[g].n)}</button>`).join(''):'')+(has?`<button data-g="h">${S.hidePlan?'Show':'Hide'} plan shape</button>`:'');
   $('hint').textContent=hint(T,num);
-  $('area').hidden=n<3||p.cut||!!p.int;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
+  $('area').hidden=planPick!==null||n<3||p.cut||!!p.int;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
   $('area').style.fontSize=T.closed?'':'16px';
   $('fold').setAttribute('aria-expanded',openWalls);$('wallbox').hidden=!openWalls;
   $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3><button class="foldy" data-fold="${pi}" aria-expanded="${openParts.has(pi)}"><span class="tri" aria-hidden="true"></span>${q.cut?'Dividing line':esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft'+(L[pi].outer?', walls added':''):''}</button></h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${L[pi].closed?`<button class="line" data-name="${pi}">Rename</button>`:''}${pi||q.walls.length?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol${openParts.has(pi)?'':' hidden'}>${q.walls.map((w,i)=>w.gap?'':`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${q.int?`Wall ${i+1}`:`${num(pi,i)} to ${num(pi,i+1)}`}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span>${w.calc?' lined up':''}</span><b>${fmt(w.len)} ft</b></button></li>`).join('')}</ol>`).join('');
@@ -1438,7 +1448,7 @@ const showChips=()=>$('chips').scrollIntoView({block:'nearest'}),showDraw=()=>wi
 const chosen=n=>{if(naming!==null){const i=naming,keep=msel,w=mode=='walls';snap();S.parts[i].name=n.slice(0,40);delete S.parts[i].unnamed;$('askname').close();calm();if(!w)msel=keep;say(`Named ${n}${lay()[i].closed?`, ${lay()[i].area.toFixed(1)} sq ft`:''}.`);save(true);render();return w?showDraw():0}if(startFrom){const a=startFrom;addArea(n,a);P().auto=true;save();return showDraw()}adding=false;placing=n;say(cutting?'Where does the dividing line start?':copies().length?`How do you want to start the ${n}?`:`Where does the ${n} start?`);render();showDraw();if(copies().length)showChips()};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.copy)return copyArea(placing,+b.dataset.copy);if(b.dataset.free){addArea(placing,null);return showDraw()}const n=b.dataset.a||$('other').value.trim();if(!n)return say('Type a name first.',true);chosen(n)};
 $('chips').onkeydown=e=>{if(e.key=='Enter'&&e.target.id=='other'&&e.target.value.trim()){e.preventDefault();chosen(e.target.value.trim())}};
-$('close').onclick=()=>{if(P().cut){const t=shortfall();snap();const w=P().walls;w[w.length-1].len=Math.round(t*100)/100;w[w.length-1].calc=true;const e=finishCut();if(e){restore(past.pop());say(e,true)}else{if(swap)splitSay();else if(done){say(done);done=''}save()}return render()}
+$('close').onclick=()=>{if(smallMiss())return takeUp();if(P().cut){const t=shortfall();snap();const w=P().walls;w[w.length-1].len=Math.round(t*100)/100;w[w.length-1].calc=true;const e=finishCut();if(e){restore(past.pop());say(e,true)}else{if(swap)splitSay();else if(done){say(done);done=''}save()}return render()}
   const T=lay()[cur];snap();pend=held=null;P().walls.push({len:Math.round(T.gap*100)/100,turn:norm(Math.round(closer(T).h/45)*45-T.h)});calm();say(`${P().name} closed along the ${S.parts[P().from.p].name} wall.`);save();render()};
 $('cancel').onclick=()=>{const c=P().cut&&sel<0;calm();leaveInner();say('');if(c){snap();S.parts.splice(cur,1);cur=0;pend=held=null;save(true)}render()};
 $('del').onclick=()=>{snap();const i=sel;dropWall(cur,i);pend=held=null;calm();const was=P().int;leaveInner();const n=was?0:P().walls.length;say(n?`Wall deleted. You’re at corner ${numberer(S.parts,lay())(cur,n)}.`:'Wall deleted.');save();render()};
