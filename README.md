@@ -18,6 +18,8 @@ More job fields. Keep real names, numbers and lockbox codes out of this reposito
 - `shots`: add an amenity only when the records show one. Use these names so they aren't listed twice: View, Porch, Patio, Deck, Shed, Driveway parking, Fence, Pool or hot tub, Barn or outbuilding, Guest house, Creek, pond or dock, Outdoor kitchen or fire pit, Balcony, Sport court, Generator, Sauna, Wet bar or second kitchen, Elevator, Garage, Carport, Solar panels, Fireplace, Woodstove, Propane tank.
 - `pre.gas` for propane: `{"src":"MLS","c":["Propane"],"f":{"tank":["Buried"],"own":["Leased"]}}`. `tank` is Above ground, Buried or Not sure. `own` is Owned, Leased or Not sure. Leave out what the records don't say.
 
+- `plans`: shapes from a floor plan to draw over, one per floor: `[{"n":"Level 1","p":[[0,0],[40,0],[40,28],[0,28]],"x":[{"n":"Garage","p":[...]}],"m":[{"k":"room","n":"Kitchen","x":10,"y":20},{"k":"stairs","x":12,"y":8,"l":10,"rot":90}]}]`. Feet, y up, front of the house at the bottom. `p` is the outline, `x` is other shapes shown only for reference, `m` is rooms and symbols (a `SYM` key, no doors). For an upper floor he measures from inside, give the inside outline. The app never shows the plan's lengths, and they never count as walls. Rooms and symbols go in when he closes his own outline. Plans can't be replaced after he has started drawing over one.
+
 Loading a job again keeps an appointment or number fixed on the tablet unless the job's own value has changed.
 
 What comes back from an inspection:
