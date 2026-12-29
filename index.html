@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ffcf1a"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="kid-192.png"><link rel="apple-touch-icon" href="kid-192.png"><meta name="theme-color" content="#ffcf1a"><meta name="robots" content="noindex">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>AppraisalBoy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -111,7 +111,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div class="side"><section class="pad" aria-label="Enter walls">
 <div class="entry"><div id="entry" class="empty"></div><input id="note" hidden aria-label="Type a note" placeholder="Or type a note" autocomplete="off" maxlength="2000"><button id="laser">Laser</button><button id="mic" hidden>Speak</button></div>
 <div id="wk"><div class="keys" id="keys"></div>
-<div class="row" id="acts1"><span class="two"><button class="line solid" id="add">Add area</button><button class="line solid" id="split">Split area</button><button class="line solid" id="trim">Remove part</button><button class="line solid" id="start">Start here</button><button class="line solid" id="inner">Interior wall</button><button class="line solid" id="idone" hidden>Done</button><button class="line solid" id="shdel" hidden>Delete shape</button><button class="line solid" id="shname" hidden>Rename</button><button class="line solid" id="shline" hidden>Line up floors</button><button class="line solid" id="shin" hidden>Measured inside</button></span><span><button class="plain" id="swap" hidden>Swap names</button><button class="plain" id="wside" hidden></button><button class="plain" id="point" hidden>Add point</button><button class="plain" id="close" hidden>Close it</button><button class="plain" id="del" hidden>Delete wall</button><button class="plain" id="cancel" hidden>Cancel</button></span></div>
+<div class="row" id="acts1"><span class="two"><button class="line solid" id="add">Add area</button><button class="line solid" id="split">Split area</button><button class="line solid" id="trim">Remove part</button><button class="line solid" id="start">Start here</button><button class="line solid" id="inner">Interior wall</button><button class="line solid" id="idone" hidden>Done</button><button class="line solid" id="shdel" hidden>Delete shape</button><button class="line solid" id="shname" hidden>Rename</button><button class="line solid" id="shline" hidden>Line up floors</button><button class="line solid" id="shin" hidden>Measured inside</button></span><span><button class="plain" id="swap" hidden>Swap names</button><button class="plain" id="wside" hidden></button><button class="plain" id="unbow" hidden>Make it straight</button><button class="plain" id="point" hidden>Add point</button><button class="plain" id="close" hidden>Close it</button><button class="plain" id="del" hidden>Delete wall</button><button class="plain" id="cancel" hidden>Cancel</button></span></div>
 <div class="chips" id="chips" hidden></div><div class="chips" id="plans" hidden></div></div>
 <div id="rk" hidden>
 <div class="row" id="rtop"><span class="two"><button class="line solid" data-k="fit">Fit</button><button class="line solid" data-k="undo">Undo</button><button class="line solid" data-k="redo">Redo</button></span><span class="two" id="mkacts" hidden><button class="line lite" data-m="nl" aria-label="Move left">◀</button><button class="line lite" data-m="nu" aria-label="Move up">▲</button><button class="line lite" data-m="nd" aria-label="Move down">▼</button><button class="line lite" data-m="nr" aria-label="Move right">▶</button><button class="line lite" data-m="turn">Turn</button><button class="line lite" data-m="less">Shorter</button><button class="line lite" data-m="more">Longer</button><button class="line lite" data-m="title">Rename</button><button class="line lite" data-m="back">Put back</button><button class="line lite" data-m="whole">Move whole shape</button><button class="line lite" data-m="drop">Delete</button></span></div>
@@ -323,7 +323,21 @@ function trace(walls,first,ox=0,oy=0){
   return{p,hs,h,gx,gy,gap,closed,out,area:Math.abs(a)/2,mid:a?{x:ox+cx/(3*a),y:oy+cy/(3*a)}:p[0]};
 }
 /* Every area traced in place. Attached areas start at another area's corner; separate ones sit side by side. */
-function layout(parts){
+function layout(parts){return curved(parts,plain(parts))}
+/* A curved wall keeps its corners and gets w.bow: how far its middle sits off the straight line between them, in feet, plus to the left of the direction it was drawn. */
+function arcOf(c,b){const h=Math.abs(b);if(!h||!c)return{len:c,seg:0,r:0,t:0};const t=4*Math.atan(2*h/c),r=c/(2*Math.sin(t/2));return{len:r*t,seg:r*r/2*(t-Math.sin(t)),r,t}}
+/* Points along a wall from a to b, without b. */
+function along(a,b,bow){if(!bow)return[a];const c=Math.hypot(b.x-a.x,b.y-a.y),{r,t}=arcOf(c,bow),g=bow>0?1:-1,ux=(b.x-a.x)/c,uy=(b.y-a.y)/c,nx=-uy*g,ny=ux*g,d=r-Math.abs(bow),m={x:(a.x+b.x)/2-nx*d,y:(a.y+b.y)/2-ny*d},n=Math.max(8,Math.ceil(t/.13)),o=[a];
+  for(let i=1;i<n;i++){const z=t*(i/n-.5);o.push({x:m.x+r*(ux*Math.sin(z)+nx*Math.cos(z)),y:m.y+r*(uy*Math.sin(z)+ny*Math.cos(z))})}return o}
+const midArc=(a,b,bow)=>{const c=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:(a.x+b.x)/2-(b.y-a.y)/c*(bow||0),y:(a.y+b.y)/2+(b.x-a.x)/c*(bow||0)}};
+/* T.bow is each wall's curve, shared by an attached area that runs along the same wall. T.lens is the length along the wall, T.ring the outline with its curves, and T.flat the area before them. */
+function curved(parts,L){
+  const own=[];L.forEach((T,i)=>parts[i].walls.forEach((w,k)=>{if(w.bow)own.push({i,k,a:T.p[k],b:T.p[k+1],bow:w.bow})}));
+  L.forEach((T,i)=>{const W=parts[i].walls;T.bow=W.map((w,k)=>{if(w.bow)return w.bow;if(w.gap||parts[i].int||parts[i].cut||!own.length)return 0;for(const o of own){if(o.i==i)continue;if(near(o.a,T.p[k])&&near(o.b,T.p[k+1]))return o.bow;if(near(o.b,T.p[k])&&near(o.a,T.p[k+1]))return-o.bow}return 0});
+    T.lens=W.map((w,k)=>arcOf(w.len,T.bow[k]).len);T.ring=T.p.slice(0,W.length).flatMap((q,k)=>along(q,T.p[k+1],T.bow[k]));if(!T.closed)T.ring.push(T.p[W.length]);
+    T.flat=T.area;if(T.closed)T.bow.forEach((b,k)=>{if(b)T.area+=T.out*Math.sign(b)*arcOf(W[k].len,b).seg})});
+  return L}
+function plain(parts){
   const L=[],root=i=>parts[i].from?root(parts[i].from.p):i;let right=null;
   parts.forEach((P,r)=>{if(P.from)return;const g=[],at=i=>{if(L[i])return L[i];const Q=parts[i],b=Q.from&&at(Q.from.p),z=b?b.p[Math.min(Q.from.c,b.p.length-1)]:{x:0,y:0},o=b?{x:z.x+(Q.from.dx||0),y:z.y+(Q.from.dy||0)}:Q.at||z;L[i]=trace(Q.walls,Q.first,o.x,o.y);if(Q.int)L[i].closed=false;return L[i]};
     parts.forEach((Q,i)=>{if(root(i)==r){g.push(i);at(i)}});
@@ -359,10 +373,10 @@ function around(o,a,b,back){const out=[];let k=a;for(let i=0;i<500;i++){const e=
 const sizeOf=g=>Math.abs(g.reduce((t,q,i)=>{const z=g[(i+1)%g.length];return t+q.x*z.y-z.x*q.y},0))/2;
 function crossings(e,h,g){const ux=Math.cos(h*rad),uy=Math.sin(h*rad),out=[];g.forEach((a,i)=>{const b=g[(i+1)%g.length],dx=b.x-a.x,dy=b.y-a.y,d=ux*dy-uy*dx;if(Math.abs(d)<1e-9)return;const t=((a.x-e.x)*dy-(a.y-e.y)*dx)/d,k=((a.x-e.x)*uy-(a.y-e.y)*ux)/d;if(t>.05&&k>-1e-6&&k<1+1e-6)out.push(t)});return out.sort((a,b)=>a-b)}
 /* A run of corners back to {first, walls}. v[i].w describes the wall that leaves corner i. */
-function toWalls(v){let h0=null,first=0;const walls=v.map((a,i)=>{const b=v[(i+1)%v.length],h=Math.atan2(b.y-a.y,b.x-a.x)/rad,len=a.w.len??Math.round(Math.hypot(b.x-a.x,b.y-a.y)*1e4)/1e4,o={len,turn:h0===null?0:Math.round(norm(h-h0)*1e6)/1e6};if(h0===null)first=Math.round(h*1e6)/1e6;h0=h;if(a.w.calc)o.calc=true;return o});return{first,walls}}
+function toWalls(v){let h0=null,first=0;const walls=v.map((a,i)=>{const b=v[(i+1)%v.length],h=Math.atan2(b.y-a.y,b.x-a.x)/rad,len=a.w.len??Math.round(Math.hypot(b.x-a.x,b.y-a.y)*1e4)/1e4,o={len,turn:h0===null?0:Math.round(norm(h-h0)*1e6)/1e6};if(h0===null)first=Math.round(h*1e6)/1e6;h0=h;if(a.w.calc)o.calc=true;if(a.w.bow)o.bow=a.w.bow;return o});return{first,walls}}
 /* Cuts one closed area along a path whose two ends sit on its outline. Returns the piece holding the area's first corner, and the other piece starting at the path's start. */
 function cutArea(T,walls,path,pw,ids=[],pids=[]){
-  const ring=T.p.slice(0,walls.length).map((q,i)=>({x:q.x,y:q.y,id:ids[i],w:{len:walls[i].len,calc:walls[i].calc}})),zero=ring[0];
+  const ring=T.p.slice(0,walls.length).map((q,i)=>({x:q.x,y:q.y,id:ids[i],w:{len:walls[i].len,calc:walls[i].calc,...(walls[i].bow&&{bow:walls[i].bow})}})),zero=ring[0];
   const put=q=>{let k=ring.findIndex(a=>near(a,q));if(k>=0)return ring[k];k=ring.findIndex((a,i)=>onEdge(q,a,ring[(i+1)%ring.length]));const n={x:q.x,y:q.y,w:{calc:ring[k].w.calc}};ring[k].w={calc:ring[k].w.calc};ring.splice(k+1,0,n);return n};
   const S0=put(path[0]),E0=put(path[path.length-1]),s=ring.indexOf(S0),e=ring.indexOf(E0),n=ring.length;
   const run=(a,b)=>{const o=[];for(let i=a;i!=b;i=(i+1)%n)o.push(ring[i]);return o},mid=path.slice(1,-1).map((q,i)=>({x:q.x,y:q.y,id:pids[i+1]})),m=pw.length;
@@ -396,7 +410,7 @@ const mig=o=>{const v=JSON.parse(JSON.stringify(o));if(!Array.isArray(v.parts)){
     const p=v.pre?.bsmt,l=v.list?.bsmt;if(p?.x?.fin){v.finGuess={v:String(p.x.fin).replace(/%/g,'').trim(),src:p.src||'job'};delete p.x;if(!p.c?.length&&!p.t)delete v.pre.bsmt}
     if(l?.x){delete l.x;if(!l.c?.length&&!l.t)delete v.list.bsmt}}catch{}
   return v};
-let shape=null,guides=null,namePos={},S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,starting=false,startFrom=null,inner=false,naming=null,keepOn=false,whole=false,nudging=false,cutting=false,ptWall=null,swap=null,trim=false,done='',seeAll=false,pin=null,drop=null,msel=null,planPick=null,view=null,openWalls=false,openParts=new Set(),V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},trash={},peek=false,meetEdit=false,nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
+let shape=null,guides=null,namePos={},S=fresh(),cur=0,pend=null,held=null,placing=null,adding=false,future=[],popIx=-1,starting=false,startFrom=null,inner=false,naming=null,keepOn=false,whole=false,nudging=false,bowing=false,cutting=false,ptWall=null,swap=null,trim=false,done='',seeAll=false,pin=null,drop=null,msel=null,planPick=null,view=null,openWalls=false,openParts=new Set(),V={z:1,x:0,y:0},entry='',sel=-1,past=[],all={},db=null,downloads=null,dict=null,live=false,ac=null,armed=false,mode='walls',notes={},trash={},peek=false,meetEdit=false,nsel=null,began=null,lock=null;const dirtyN=new Set(),delN=new Set();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.cur){S=mig(o.cur);all=o.all||{};for(const k in all)all[k]=mig(all[k]);notes=o.notes||{};trash=o.trash||{};mode=/^(notes|rooms|symbols|list)$/.test(o.mode)?o.mode:'walls';for(const i of o.dn||[])dirtyN.add(i);for(const i of o.xn||[])delN.add(i)}}catch{}
 const say=(m,b)=>{$('msg').textContent=m;$('msg').className=b?'bad':'';if(mode=='list')$('entry').textContent=m};
 function beep(ok,force){if(!(live||force)||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.4))}
@@ -404,7 +418,7 @@ const P=()=>S.parts[cur],lay=()=>{const L=layout(S.parts);giveNumbers(S,L);thick
 const state=()=>JSON.stringify({parts:S.parts,next:S.next,cur,pend,held});
 const restore=j=>{const o=JSON.parse(j);S.parts=o.parts;S.next=o.next;cur=o.cur;pend=o.pend;held=o.held;popIx=-1};
 const snap=()=>{nudging=false;past.push(state());if(past.length>200)past.shift();future=[]};
-const calm=()=>{planPick=null;popIx=-1;shape=guides=null;starting=inner=whole=false;startFrom=null;if(naming!==null){naming=null;$('askname').close()}drop=msel=null;cutting=false;trim=false;ptWall=null;swap=null;sel=-1;entry='';placing=null;adding=false};
+const calm=()=>{planPick=null;popIx=-1;shape=guides=null;starting=inner=whole=bowing=false;startFrom=null;if(naming!==null){naming=null;$('askname').close()}drop=msel=null;cutting=false;trim=false;ptWall=null;swap=null;sel=-1;entry='';placing=null;adding=false};
 function undo(){if(!past.length){say('Nothing to undo.');return false}future.push(state());restore(past.pop());calm();say('Took back the last step.');save(true);return true}
 function redo(){if(!future.length){say('Nothing to redo.');return false}past.push(state());restore(future.pop());calm();say('Put it back.');save(true);return true}
 
@@ -435,13 +449,13 @@ function pops(h){
     for(const t of[Math.abs(ux)>1e-6?(q.x-e.x)/ux:0,Math.abs(uy)>1e-6?(q.y-e.y)/uy:0]){
       if(t<.05)continue;const off=Math.hypot(q.x-e.x-t*ux,q.y-e.y-t*uy),old=out.find(o=>Math.abs(o.t-t)<.05);
       if(!old)out.push({t,off,n:num(i,c),q});else if(off<old.off)Object.assign(old,{t,off,n:num(i,c),q})}})});
-  L.forEach((Q,i)=>{if(root(i)==home&&Q.closed)for(const t of crossings(e,h,Q.p.slice(0,-1))){const old=out.find(o=>Math.abs(o.t-t)<.05);if(!old)out.push({t,off:0,n:0,q:{x:e.x+t*ux,y:e.y+t*uy}});else if(old.off>.05)Object.assign(old,{off:0,n:0})}});
+  L.forEach((Q,i)=>{if(root(i)==home&&Q.closed)for(const t of crossings(e,h,P().int?Q.ring:Q.p.slice(0,-1))){const old=out.find(o=>Math.abs(o.t-t)<.05);if(!old)out.push({t,off:0,n:0,q:{x:e.x+t*ux,y:e.y+t*uy}});else if(old.off>.05)Object.assign(old,{off:0,n:0})}});
   return out.sort((a,b)=>a.t-b.t);
 }
 /* ---- walls that come out, and picking where to draw from ----
    A wall taken out of the middle stays in the list as a gap, so nothing else moves. The working end is always the end of the list. */
 const pieces=i=>{const T=lay()[i],p=S.parts[i],n=p.walls.length;return p.walls.map((w,k)=>({a:{...T.p[k]},b:{...T.p[k+1]},h:T.hs[k],w:{...w},ia:p.ids[k],ib:p.ids[T.closed&&k+1>=n?0:k+1]}))};
-const flip=v=>v.slice().reverse().map(s=>({a:s.b,b:s.a,h:s.h+180,w:{...s.w},ia:s.ib,ib:s.ia}));
+const flip=v=>v.slice().reverse().map(s=>({a:s.b,b:s.a,h:s.h+180,w:{...s.w,...(s.w.bow&&{bow:-s.w.bow})},ia:s.ib,ib:s.ia}));
 const gapFrom=(s,t)=>({a:s.b,b:t.a,h:Math.atan2(t.a.y-s.b.y,t.a.x-s.b.x)/rad,w:{gap:1},ia:s.ib,ib:t.ia});
 /* Joins neighboring gaps, drops empty ones, and leaves the list starting and ending on real walls. */
 function tidy(v){
@@ -495,7 +509,7 @@ function beginAt(p,c){
 const hostOf=i=>S.parts[i].int?S.parts[i].from.p:i;
 function beginInner(p,q){prune();p=hostOf(p);snap();const o=lay()[p].p[0];S.parts.push({name:'Interior wall',int:true,from:{p,c:0,dx:q.x-o.x,dy:q.y-o.y},first:0,walls:[]});cur=S.parts.length-1;pend=held=null;calm();say('Interior wall. Enter a length and an arrow.');save();render();showDraw()}
 function meet(){ // stops an interior wall at the outside wall, and at other interior walls
-  const L=lay(),p=P(),T=L[cur],n=p.walls.length,a=T.p[n-1],h=T.h,w=p.walls[n-1],go=d=>({x:a.x+d*Math.cos(h*rad),y:a.y+d*Math.sin(h*rad)}),rs=rings(L).map(o=>o.g),into=q=>rs.some(g=>inside(q,g));
+  const L=lay(),p=P(),T=L[cur],n=p.walls.length,a=T.p[n-1],h=T.h,w=p.walls[n-1],go=d=>({x:a.x+d*Math.cos(h*rad),y:a.y+d*Math.sin(h*rad)}),rs=rings(L).map(o=>L[o.i].ring),into=q=>rs.some(g=>inside(q,g));
   const s=go(Math.min(.2,w.len/2));if(!into(s)&&!rs.some(g=>onRing(s,g)))return'That heads outside the house. Pick another direction.';
   if(n==1&&!into(s)&&rs.some(g=>onRing(go(w.len),g))){const z=go(w.len);p.from.dx+=z.x-a.x;p.from.dy+=z.y-a.y;p.walls=[];p.ids=[];done=`The interior wall now starts ${fmt(w.len)} ft along the wall. Enter the next length and arrow.`;return''}
   const t=rs.flatMap(g=>crossings(a,h,g)).sort((x,y)=>x-y).find(t=>!into(go(t+.1)));let met=false;
@@ -532,6 +546,7 @@ function finishCut(){ // after each piece of a dividing line: '' if fine, else w
   const H=hosts[0],t=crossings(a,T.hs[n-1],H.g)[0],len=w[n-1].len;
   if(t!==undefined&&len>t+1)return`That goes past the wall. It’s ${fmt(t)} ft to the wall.`;
   if(!near(b,{x:a.x+t*Math.cos(T.hs[n-1]*rad),y:a.y+t*Math.sin(T.hs[n-1]*rad)}))return'';
+  for(const q of[T.p[0],b]){const U=L[H.i];if(!H.g.some(z=>near(z,q))&&U.bow.some((v,k)=>v&&onEdge(q,U.p[k],U.p[k+1])))return'That line meets a curved wall. End it at one of the wall’s corners instead.'}
   const{A,B}=cutArea(L[H.i],S.parts[H.i].walls,T.p,w,S.parts[H.i].ids,P().ids),old=S.parts[H.i],nm=P().name;
   const base=L[H.i].p[0],was=(old.marks||[]).map(m=>({...m,x:m.x+base.x,y:m.y+base.y})),from0=(v,ms)=>ms.map(m=>({...m,x:m.x-v[0].x,y:m.y-v[0].y}));
   const spots=S.parts.map((q,i)=>q.from&&q.from.p==H.i&&i!=me?L[H.i].p[q.from.c]:null),off=i=>{const f=S.parts[i].from;return f.dx||f.dy?{dx:f.dx,dy:f.dy}:{}};
@@ -552,13 +567,13 @@ function finishCut(){ // after each piece of a dividing line: '' if fine, else w
 /* Drops corners that sit in the middle of a straight wall, unless something is attached there. */
 function straighten(i,only){
   const p=S.parts[i],T=trace(p.walls,p.first),n=p.walls.length,used=c=>S.parts.some(q=>q.from&&q.from.p==i&&q.from.c==c);
-  const keep=[...Array(n).keys()].filter(c=>only&&!only.includes(c)||used(c)||c==0&&p.from||Math.abs(norm(T.hs[c]-T.hs[(c+n-1)%n]))>.01);
+  const keep=[...Array(n).keys()].filter(c=>only&&!only.includes(c)||used(c)||c==0&&p.from||p.walls[c].bow||p.walls[(c+n-1)%n].bow||Math.abs(norm(T.hs[c]-T.hs[(c+n-1)%n]))>.01);
   if(keep.length==n||keep.length<3)return;
-  const v=keep.map((c,j)=>{let len=0,calc=false;for(let k=c;k!=keep[(j+1)%keep.length];k=(k+1)%n){len+=p.walls[k].len;calc||=!!p.walls[k].calc}return{...T.p[c],w:{len:Math.round(len*1e4)/1e4,calc}}});
+  const v=keep.map((c,j)=>{let len=0,calc=false;for(let k=c;k!=keep[(j+1)%keep.length];k=(k+1)%n){len+=p.walls[k].len;calc||=!!p.walls[k].calc}return{...T.p[c],w:{len:Math.round(len*1e4)/1e4,calc,...(p.walls[c].bow&&{bow:p.walls[c].bow})}}});
   const z=T.p[keep[0]];if(p.marks)p.marks=p.marks.map(m=>({...m,x:m.x-z.x+T.p[0].x,y:m.y-z.y+T.p[0].y}));if(p.plan)p.plan={...p.plan,x:p.plan.x-z.x+T.p[0].x,y:p.plan.y-z.y+T.p[0].y};
   Object.assign(p,toWalls(v));p.ids=(p.ids||[]).length?keep.map(c=>p.ids[c]):[];S.parts.forEach(q=>{if(q.from&&q.from.p==i)q.from.c=keep.indexOf(q.from.c)});
 }
-function copyArea(name,i){snap();const o=S.parts[i];S.parts.push({name:name.slice(0,40),from:null,first:o.first,walls:o.walls.map(w=>({...w}))});cur=S.parts.length-1;seeAll=false;V={z:1,x:0,y:0};straighten(cur);pend=held=null;calm();
+function copyArea(name,i){snap();const o=S.parts[i];S.parts.push({name:name.slice(0,40),from:null,first:o.first,walls:lay()[i].bow.map((b,k)=>({...o.walls[k],...(b&&{bow:b})}))});cur=S.parts.length-1;seeAll=false;V={z:1,x:0,y:0};straighten(cur);pend=held=null;calm();
   say(`${name} copied from ${o.name}. To take off a bump-out, tap Remove part.`);save(true);render();window.scrollTo(0,0)}
 function splitSay(){const L=lay(),[a,b]=swap;say([b,a].map(i=>`${S.parts[i].name}: ${L[i].area.toFixed(1)} sq ft`).join('. ')+'.')}
 function shortfall(){ // a dividing line that stops just shy of, or just past, a wall
@@ -576,6 +591,9 @@ function popSay(){const a=pops(pend),o=a[popIx];if(o)say(`${fmt(o.t)} ft ${dirWo
 function takePop(){const o=popNow();if(!o)return false;run([{len:Math.round(o.t*100)/100,calc:true}]);return true}
 /* ---- a plan's shape to draw over ----
    A job can bring outlines from a floor plan (S.plans). They have no lengths and never count as walls. A part drawn over one has plan:{g,x,y}: which one, and where its origin sits from the part's first corner. */
+const areaOf=v=>Math.abs(v.reduce((t,q,i)=>{const z=v[(i+1)%v.length];return t+q.x*z.y-z.x*q.y},0))/2;
+/* The corners he can start from: the plan's own, then any of an attached garage's that aren't already one of those. */
+const planGar=G=>(G.x||[]).filter(e=>/garage|carport/i.test(e.n)),planPts=G=>{const o=[...G.p];for(const e of planGar(G))for(const q of e.p)if(!o.some(z=>Math.hypot(z.x-q.x,z.y-q.y)<1))o.push(q);return o};
 const planUsed=g=>S.parts.some(p=>p.plan?.g==g),planOf=i=>{const p=S.parts[i],G=p?.plan&&S.plans?.[p.plan.g];return G&&{G,p}};
 /* A spot inside a shape for its name: the middle, or the middle of its roomiest strip when a wraparound shape has its middle outside. */
 function midOf(v){const X=v.map(q=>q.x),Y=v.map(q=>q.y),a=Math.min(...X),b=Math.max(...X),d=Math.min(...Y),e=Math.max(...Y),m={x:(a+b)/2,y:(d+e)/2};if(inside(m,v))return m;
@@ -588,13 +606,13 @@ function smallMiss(){const p=P(),T=lay()[cur];if(p.cut||p.int||p.from||sel>=0||p
 function takeUp(){const v=smallMiss();if(!v)return;snap();const p=P(),n=lay()[cur].closed,num=numberer(S.parts,lay()),t=v.map(({k,by})=>{const w=p.walls[k],old=w.len;w.len=Math.round((old+by)*1e4)/1e4;return`wall ${num(cur,k)} to ${num(cur,k+1)} went from ${fmt(old)} to ${fmt(w.len)}`});
   sel=-1;const T=lay()[cur];if(!T.closed){restore(past.pop());return say('Couldn’t close it.',true)}say(`Closed, ${T.area.toFixed(1)} sq ft. ${t.join(', and ').replace('wall','Wall')} to take up the miss.`+planFill());beep(true);save();render()}
 function startPlan(g){prune();sweep();calm();pend=held=null;planPick=g;V={z:1,x:0,y:0};seeAll=false;say(`${S.plans[g].n}. Tap the numbered corner you’re starting from.`);render();showDraw()}
-function planCorner(c){const g=planPick,G=S.plans[g],q=G.p[c],xs=lay().flatMap((T,i)=>S.parts[i].walls.length?T.p.map(z=>z.x):[]);snap();if(any())freeze();
+function planCorner(c){const g=planPick,G=S.plans[g],q=planPts(G)[c],xs=lay().flatMap((T,i)=>S.parts[i].walls.length?T.p.map(z=>z.x):[]);snap();if(any())freeze();
   const a={name:G.n,from:null,first:0,walls:[],plan:{g,x:-q.x,y:-q.y},at:{x:(xs.length?Math.max(...xs)+12-Math.min(...G.p.map(z=>z.x)):0)+q.x,y:q.y}};
   if(S.parts.length==1&&!S.parts[0].walls.length){S.parts[0]=a;S.next=0;cur=0}else{S.parts.push(a);cur=S.parts.length-1}
   calm();pend=held=null;say(`${G.n}. Enter a length and an arrow.`);save(true);render()}
 /* Once the outline closes, the plan's rooms and symbols go in, stretched to fit what was measured. */
 function planFill(){const T=lay()[cur],o=planOf(cur);if(!o||!T.closed||o.p.plan.done)return'';o.p.plan.done=1;
-  const b=v=>{const x=v.map(q=>q.x),y=v.map(q=>q.y);return[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]},A=b(o.G.p),B=b(T.p),ring=T.p.slice(0,-1),z=T.p[0];let n=0;
+  const gar=planGar(o.G),more=gar.reduce((t,e)=>t+areaOf(e.p),0),withGar=more>0&&T.area>areaOf(o.G.p)+more/2,b=v=>{const x=v.map(q=>q.x),y=v.map(q=>q.y);return[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]},A=b(withGar?[...o.G.p,...gar.flatMap(e=>e.p)]:o.G.p),B=b(T.p),ring=T.p.slice(0,-1),z=T.p[0];let n=0;if(withGar)o.p.plan.gar=/carport/i.test(gar[0].n)?'carport':'garage';
   for(const m of o.G.m||[]){const q={x:B[0]+(m.x-A[0])/(A[2]-A[0])*(B[2]-B[0]),y:B[1]+(m.y-A[1])/(A[3]-A[1])*(B[3]-B[1])};if(!inside(q,ring))continue;(o.p.marks??=[]).push({...m,x:r2(q.x-z.x),y:r2(q.y-z.y)});n++}
   return n?` ${n} rooms and symbols came from the plan. Move or delete any that don’t match.`:''}
 /* Enter finishes a wall, so the same arrow after it starts a new one. */
@@ -663,8 +681,9 @@ function submit(typedKey){ // Enter
     if(l&&l<w.len-.05){const at={p:ptWall.p,c:ptWall.i+1},nm=placing,c=cutting,st=starting;addPoint(ptWall.p,ptWall.i,l);if(st)return beginAt(at.p,at.c);if(nm){addArea(nm,at,c,true);return}calm();say(`Point added at corner ${numberer(S.parts,lay())(at.p,at.c)}.`);save()}
     else if(l)say(`That wall is only ${fmt(w.len)} ft long.`,true);
     return render()}
+  if(bowing&&canBow()){if(!entry.trim()){calm();say('Curve set.');return render()}const T=lay()[cur];return pushBow(T.hs[sel]+90*(T.bow[sel]?Math.sign(T.bow[sel]):T.out))}
   if(sel>=0){if(!entry.trim()){say('Enter the new length, or tap Cancel.',true);return render()}
-    const l=lengthOnly();if(l){snap();P().walls[sel].len=l;delete P().walls[sel].calc;calm();leaveInner();say(`Changed to ${fmt(l)} ft.`);save()}return render()}
+    const l=lengthOnly(),was=sel;if(l){snap();P().walls[sel].len=l;delete P().walls[sel].calc;calm();leaveInner();say(P().walls[was]?.bow?`Changed to ${fmt(l)} ft from corner to corner.`:`Changed to ${fmt(l)} ft.`);save()}return render()}
   const n=P().walls.length;
   if(!entry.trim()){
     if(popNow())takePop();
@@ -680,6 +699,7 @@ function submit(typedKey){ // Enter
   if(run(ops)){entry='';if(!typedKey)endHere()}render();
 }
 function arrow(h){
+  if(bowing&&canBow())return pushBow(h);
   if(shape!==null)return moveShape(h);
   if(ptWall&&placing){if(entry.trim()){submit();if(ptWall)return}else addArea(placing,wallEnd(false),cutting)}
   if(sel>=0){
@@ -699,11 +719,21 @@ function arrow(h){
   if(entry.trim()){const l=lengthOnly();if(!l)return render();held=null;if(o)ops.push({len:Math.round(o.t*100)/100,calc:true},{dir:h});ops.push({len:l})}
   if(run(ops))entry='';render();
 }
+/* Tapping the blue dot in the middle of a wall curves it. An arrow pushes the middle a tenth of a foot, or all the way to a depth entered first. */
+const canBow=()=>sel>=0&&!ptWall&&!P().int&&!P().cut&&!P().walls[sel].gap;
+const bowText=()=>{const T=lay()[cur],b=T.bow[sel];return b?`Curved ${fmt(Math.abs(b))} ft deep, ${fmt(T.lens[sel])} ft along the curve${T.closed?`. ${T.area.toFixed(1)} sq ft`:''}.`:`Straight, ${fmt(P().walls[sel].len)} ft${T.closed?`. ${T.area.toFixed(1)} sq ft`:''}.`};
+function setBow(v){const T=lay(),p=P(),w=p.walls[sel],a=T[cur].p[sel],b=T[cur].p[sel+1],most=w.len*1.5;v=Math.max(-most,Math.min(most,Math.round(v*1e4)/1e4));
+  S.parts.forEach((q,i)=>q.walls.forEach((u,k)=>{const c=T[i].p[k],d=T[i].p[k+1];if(u.bow&&(near(a,c)&&near(b,d)||near(a,d)&&near(b,c)))delete u.bow}));
+  if(Math.abs(v)>=.01)w.bow=v;if(sel==p.walls.length-1&&!T[cur].closed)w.end=1}
+function startBow(){if(!canBow())return;entry='';pend=held=null;bowing=true;nudging=false;say(`${lay()[cur].bow[sel]?bowText():'Curve this wall.'} Tap the arrow it curves toward.`);render()}
+function pushBow(h){const T=lay()[cur],side=Math.sin((h-T.hs[sel])*rad),now=T.bow[sel];if(Math.abs(side)<.5){say('That arrow runs along the wall. Tap one that points away from it.',true);return render()}
+  const g=side>0?1:-1;if(entry.trim()){const l=lengthOnly();if(!l)return render();snap();setBow(g*l);entry=''}else{if(!nudging){snap();nudging=true}setBow(now+g*.1)}
+  say(bowText());save();render()}
 function pick(p,i){prune();calm();cur=p;sel=i;pend=held=null;const num=numberer(S.parts,lay());say(P().int?'Changing an interior wall.':`Changing corner ${num(p,i)} to ${num(p,i+1)}.`);render()}
 function addArea(name,from,cut,kept){if(!kept)snap();S.parts.push({name:name.slice(0,40),from,first:0,walls:[],...(cut&&{cut:true}),...(cut&&trim&&{trim:true})});cur=S.parts.length-1;pend=held=null;calm();
   say(cut?`${S.parts[cur].trim?'The cut':'Dividing line'} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Tap the corner it runs to, or use the arrows.`:from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow.`:`${name}. Enter a length and an arrow.`);save(true);render()}
 const wallEnd=far=>{const p=ptWall.p,n=S.parts[p].walls.length;return{p,c:far?(lay()[p].closed?(ptWall.i+1)%n:ptWall.i+1):ptWall.i}};
-function askPoint(p,i){const num=numberer(S.parts,lay());ptWall={p,i};entry='';if(S.parts[p].int){say('How far along this interior wall? Enter it, then tap Enter.');return render()}say(placing||starting?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
+function askPoint(p,i){if(lay()[p].bow[i])return say('That wall is curved, so pick one of its corners. To add a point, make it straight first.',true);const num=numberer(S.parts,lay());ptWall={p,i};entry='';if(S.parts[p].int){say('How far along this interior wall? Enter it, then tap Enter.');return render()}say(placing||starting?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
 let yes=null;
 $('askyes').onclick=()=>{$('ask').close();yes?.()};$('askno').onclick=()=>$('ask').close();$('ask').onclick=e=>{if(e.target==$('ask'))$('ask').close()};$('ask').onclose=()=>setTimeout(()=>yes=null);
 const NAMES_=['Level 1','Level 2','Level 3','Basement','Fin’d Basement','Garage','Shed','Deck','Patio','Porch','Outbuilding'];
@@ -716,11 +746,11 @@ function askFirst(q,go,yesText,noText){$('askq').textContent=q;$('askyes').textC
 /* A floor measured from the inside keeps the raw numbers. p.inT is the wall thickness, added to every wall that isn't marked nx (a stairwell, a railing, a wall shared with another inside-measured area). T.outer is the outline it makes, and T.area becomes its area. */
 const insideParts=(L,i)=>S.parts[i].inT&&L[i].closed&&!S.parts[i].cut&&!S.parts[i].int;
 function outerOf(L,i){const p=S.parts[i],T=L[i],n=p.walls.length,on=(q,a,b)=>{const l=Math.hypot(b.x-a.x,b.y-a.y);return l>.05&&Math.abs((b.x-a.x)*(q.y-a.y)-(b.y-a.y)*(q.x-a.x))/l<.06&&(q.x-a.x)*(b.x-a.x)+(q.y-a.y)*(b.y-a.y)>=0&&(q.x-b.x)*(a.x-b.x)+(q.y-b.y)*(a.y-b.y)>=0};
-  const W=p.walls.map((w,k)=>{const a=T.p[k],b=T.p[k+1],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},h=T.hs[k]*rad,shared=S.parts.some((_,j)=>j!=i&&insideParts(L,j)&&L[j].p.some((c,z)=>z<L[j].p.length-1&&on(m,c,L[j].p[z+1]))),d=w.nx||w.gap||shared?0:p.inT;
+  let more=0;const W=p.walls.map((w,k)=>{const a=T.p[k],b=T.p[k+1],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},h=T.hs[k]*rad,shared=S.parts.some((_,j)=>j!=i&&insideParts(L,j)&&L[j].p.some((c,z)=>z<L[j].p.length-1&&on(m,c,L[j].p[z+1]))),d=w.nx||w.gap||shared?0:p.inT;more+=d*(T.lens[k]-w.len);
     return{x:a.x-Math.sin(h)*T.out*d,y:a.y+Math.cos(h)*T.out*d,ex:b.x-Math.sin(h)*T.out*d,ey:b.y+Math.cos(h)*T.out*d,c:Math.cos(h),s:Math.sin(h)}}),at=[],P=[];
   for(let k=0;k<n;k++){const a=W[(k+n-1)%n],b=W[k],z=a.c*b.s-a.s*b.c;if(Math.abs(z)<.02)at[k]=[{x:a.ex,y:a.ey},{x:b.x,y:b.y}];else{const t=((b.x-a.x)*b.s-(b.y-a.y)*b.c)/z,q={x:a.x+t*a.c,y:a.y+t*a.s};at[k]=[q,q]}P.push(...(at[k][0]==at[k][1]?[at[k][0]]:at[k]))}
   let A=0;P.forEach((q,k)=>{const z=P[(k+1)%P.length];A+=q.x*z.y-z.x*q.y});
-  return{p:P,area:Math.abs(A)/2,lens:W.map((_,k)=>{const a=at[k][1],b=at[(k+1)%n][0];return Math.round(Math.hypot(b.x-a.x,b.y-a.y)*100)/100})}}
+  return{p:P,ring:W.flatMap((_,k)=>[at[k][0],...along(at[k][1],at[(k+1)%n][0],T.bow[k])]),area:Math.abs(A)/2+T.area-T.flat+more,lens:W.map((_,k)=>{const a=at[k][1],b=at[(k+1)%n][0];return Math.round(arcOf(Math.hypot(b.x-a.x,b.y-a.y),T.bow[k]).len*100)/100})}}
 function thicken(L){S.parts.forEach((p,i)=>{if(!insideParts(L,i))return;const o=outerOf(L,i);L[i].raw=L[i].area;L[i].outer=o;L[i].area=o.area})}
 /* Half the difference between this floor's longest wall and one running the same way on a floor measured outside. */
 function guessThick(i){const L=lay();let b=null;S.parts[i].walls.forEach((w,k)=>{if(w.len<10)return;S.parts.forEach((q,j)=>{if(j==i||q.inT||!L[j].closed||q.cut||q.int||!finished(q.name)&&!/basement|bsmt/i.test(q.name))return;q.walls.forEach((u,z)=>{const d=(u.len-w.len)/2;if(d>=.3&&d<=1&&Math.abs(Math.sin((L[j].hs[z]-L[i].hs[k])*rad))<.02&&(!b||w.len>b.w+.01||Math.abs(w.len-b.w)<=.01&&d<b.t))b={t:Math.round(d*100)/100,w:w.len,u:u.len,n:q.name}})})});return b}
@@ -738,7 +768,7 @@ function dropArea(i){
   openParts.clear();cur=to[cur]??0;pend=held=null;calm();say(`${n} deleted. Undo brings it back.`);save(true);render()}
 /* Selecting a whole shape: tap inside it on the Walls tab. It moves with everything attached to it. */
 const rootAreas=i=>{const m=rootOf(i);return S.parts.map((_,j)=>j).filter(j=>rootOf(j)==m)};
-function shapeAt(q){const L=lay();let b=-1;S.parts.forEach((p,i)=>{if(L[i].closed&&!p.cut&&!p.int&&inside(q,L[i].p.slice(0,-1))&&(b<0||L[i].area<L[b].area))b=i});return b}
+function shapeAt(q){const L=lay();let b=-1;S.parts.forEach((p,i)=>{if(L[i].closed&&!p.cut&&!p.int&&inside(q,L[i].ring)&&(b<0||L[i].area<L[b].area))b=i});return b}
 function pickShape(i){prune();calm();pend=held=null;cur=i;shape=i;nudging=false;const m=rootAreas(i).filter(j=>j!=i&&!S.parts[j].int&&!S.parts[j].cut).length;say(`${S.parts[i].name} selected.${m?' Moving it moves what it’s attached to.':''}`);render()}
 function moveShape(h){let l=.5;if(entry.trim()){l=lengthOnly();if(!l)return render();nudging=false}
   if(!nudging||entry.trim()){snap();freeze()}const far=!!entry.trim();nudging=!far;const o=S.parts[rootOf(shape)].at;o.x=r2(o.x+l*Math.cos(h*rad));o.y=r2(o.y+l*Math.sin(h*rad));entry='';if(far)say(`Moved ${fmt(l)} ft ${dirWord(h)}.`);save(true);render()}
@@ -765,11 +795,11 @@ const zoomed=()=>V.z!=1||V.x!=0||V.y!=0;
 function keepSeen(){if(!pin||!zoomed())return;const T=lay()[cur],e=T.p[P().walls.length],W=box.clientWidth,H=box.clientHeight-pin.low,k=V.z*pin.k,x=W/2+(e.x-pin.mx)*k+V.x,y=H/2-(e.y-pin.my)*k+V.y;if(x<40||x>W-40||y<40||y>H-20){V.x+=W/2-x;V.y+=H/2-y}}
 function picture(W,H,o){
   const c=o.c,L=lay(),num=numberer(S.parts,L),A=L[cur],ap=P(),an=ap.walls.length,none=!any();
-  const pts=L.flatMap((T,i)=>S.parts[i].walls.length||S.parts[i].from||i==0||(o.live&&i==cur)?T.p:[]);let ghost=null;
+  const pts=L.flatMap((T,i)=>S.parts[i].walls.length||S.parts[i].from||i==0||(o.live&&i==cur)?[...T.p,...T.ring]:[]);let ghost=null;
   const typed=()=>{const r=entry?parse(entry):null;return r?.ops?.length==1&&r.ops[0].len||0};
   if(o.live&&sel<0&&pend!==null&&!A.closed){const pop=popNow(),l=typed()||(pop?pop.t:0),g=l||6,e=A.p[an];ghost={x:e.x+g*Math.cos(pend*rad),y:e.y+g*Math.sin(pend*rad),l};if(l)pts.push(ghost)}
   const fo=o.live?(planPick!==null?-1:foc()):null,inView=i=>fo===null||rootOf(i)==fo;
-  if(fo!==null)pts.splice(0,pts.length,...L.flatMap((T,i)=>inView(i)?T.p:[]),...(ghost?.l?[ghost]:[]));
+  if(fo!==null)pts.splice(0,pts.length,...L.flatMap((T,i)=>inView(i)?[...T.p,...T.ring]:[]),...(ghost?.l?[ghost]:[]));
   L.forEach((T,i)=>{const g=T.closed&&inView(i)&&S.parts[i].tag;if(g)pts.push({x:T.mid.x+g.x-3,y:T.mid.y+g.y-1.5},{x:T.mid.x+g.x+3,y:T.mid.y+g.y+1.5})});
   const pw=planPick===null?rootOf(cur):-1,PO=o.live&&(planPick!==null?{G:S.plans[planPick]}:!S.hidePlan&&planOf(pw)),pz=PO&&(PO.p?{x:L[pw].p[0].x+PO.p.plan.x,y:L[pw].p[0].y+PO.p.plan.y}:{x:0,y:0}),PP=PO?PO.G.p.map(q=>({x:q.x+pz.x,y:q.y+pz.y})):[];
   if(PO){if(planPick!==null)pts.length=0;if(planPick!==null||!L[pw].closed)pts.push(...PP);if(planPick!==null)(PO.G.x||[]).forEach(e=>e.p.forEach(q=>pts.push({...q})))}
@@ -778,7 +808,7 @@ function picture(W,H,o){
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const F=o.font||19,rows=o.rows??(L.some((T,i)=>T.closed&&inView(i)&&finished(S.parts[i].name))?1:0),foot=o.foot||0,FX=o.live&&(dragged?.fix||zoomed()&&pin),low=FX?FX.low:foot+(rows?Math.min(F*(1.1+2.5*rows),H*.45):0);
   const M=o.m||(H<420?34:38),z=o.live?V.z:1,k=FX?FX.k*z:z*Math.max(.4,Math.min((W-2*M)/Math.max(x1-x0,16),(H-2*M-low)/Math.max(y1-y0,8))),mx=FX?FX.mx:(x0+x1)/2,my=FX?FX.my:(y0+y1)/2,vx=o.live?V.x:0,vy=o.live?V.y:0;
-  const X=x=>W/2+(x-mx)*k+vx,Y=y=>(H-low)/2-(y-my)*k+vy,f=v=>v.toFixed(1),block=[];let s='',labels='',hits='',tips='',spots='';
+  const X=x=>W/2+(x-mx)*k+vx,Y=y=>(H-low)/2-(y-my)*k+vy,f=v=>v.toFixed(1),block=[],go=(a,b,bow)=>{if(!bow)return`L${f(X(b.x))} ${f(Y(b.y))}`;const{r,t}=arcOf(Math.hypot(b.x-a.x,b.y-a.y),bow);return`A${f(r*k)} ${f(r*k)} 0 ${t>Math.PI?1:0} ${bow>0?1:0} ${f(X(b.x))} ${f(Y(b.y))}`},wallD=(T,i)=>`M${f(X(T.p[i].x))} ${f(Y(T.p[i].y))}`+go(T.p[i],T.p[i+1],T.bow[i]);let s='',labels='',hits='',tips='',spots='',dot='';
   if(o.live){const g=5*k*Math.max(1,Math.ceil(12/(5*k)));for(let x=((X(0)%g)+g)%g;x<W;x+=g)s+=`<path d="M${f(x)} 0V${H}" stroke="${c.grid}"/>`;for(let y=((Y(0)%g)+g)%g;y<H;y+=g)s+=`<path d="M0 ${f(y)}H${W}" stroke="${c.grid}"/>`}
   const txt=(x,y,t,col,size,rot=0,w=700)=>`<text x="${f(x)}" y="${f(y)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="${c.paper}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} ${f(x)} ${f(y)})">${esc(t)}</text>`;
   if(o.live&&none&&!ghost&&!PO){const e=pts[pts.length-1];s+=`<path d="M${f(X(0))} ${f(Y(0))}L${f(X(e.x))} ${f(Y(0))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="10 8"/>`+txt((X(0)+X(e.x))/2,Y(0)+28,'Front wall, street side',c.soft,17,0,600)}
@@ -786,29 +816,30 @@ function picture(W,H,o){
     for(const e of PO.G.x||[]){const v=e.p.map(q=>({x:q.x+pz.x,y:q.y+pz.y})),m=midOf(v);s+=`<path d="${path(v)}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>`;if(e.n&&!done)s+=txt(X(m.x),Y(m.y),e.n,c.soft,14,0,600)}
     s+=`<path d="${path(PP)}" stroke="#1f6fe0" stroke-width="${done?1.5:2.5}" stroke-dasharray="9 7" opacity="${done?.45:.8}"/>`;
     if(!done)for(const m of PO.G.m||[])if(m.k=='room')s+=txt(X(m.x+pz.x),Y(m.y+pz.y),m.n,c.soft,14,m.rot?-90:0,600);
-    if(planPick!==null)PP.forEach((q,i)=>{const x=X(q.x),y=Y(q.y);labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="15" fill="${c.laser}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="17" font-weight="700" text-anchor="middle" dominant-baseline="central">${i+1}</text>`;tips+=`<circle class="tip" data-plan="1" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="26" fill="transparent"/>`})}
-  L.forEach((T,i)=>{const n=S.parts[i].walls.length;if(planPick!==null)return;if(!inView(i)){if(!S.parts[i].int)T.hs.forEach((_,j)=>{if(!S.parts[i].walls[j].gap)s+=`<path d="M${f(X(T.p[j].x))} ${f(Y(T.p[j].y))}L${f(X(T.p[j+1].x))} ${f(Y(T.p[j+1].y))}" stroke="#9fb0ba" stroke-width="2"/>`});return}const lit=o.live&&shape!==null&&under(shape).has(i);if(T.closed)s+=`<path d="M${T.p.slice(0,n).map(p=>f(X(p.x))+' '+f(Y(p.y))).join('L')}Z" fill="${lit?'#ffd2cf':c.fill}"/>`});
+    if(planPick!==null)planPts(PO.G).forEach((q,i)=>{const x=X(q.x),y=Y(q.y);labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="15" fill="${c.laser}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="17" font-weight="700" text-anchor="middle" dominant-baseline="central">${i+1}</text>`;tips+=`<circle class="tip" data-plan="1" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="26" fill="transparent"/>`})}
+  L.forEach((T,i)=>{const n=S.parts[i].walls.length;if(planPick!==null)return;if(!inView(i)){if(!S.parts[i].int)T.hs.forEach((_,j)=>{if(!S.parts[i].walls[j].gap)s+=`<path d="${wallD(T,j)}" stroke="#9fb0ba" stroke-width="2"/>`});return}const lit=o.live&&shape!==null&&under(shape).has(i);if(T.closed)s+=`<path d="M${f(X(T.p[0].x))} ${f(Y(T.p[0].y))}${T.hs.map((_,j)=>go(T.p[j],T.p[j+1],T.bow[j])).join('')}Z" fill="${lit?'#ffd2cf':c.fill}"/>`});
   const rooming=o.live&&(mode=='rooms'||mode=='symbols');let grabs='',dimGrabs='';
   const ring=(x,y,hw,hh)=>`<rect x="${f(x-hw-7)}" y="${f(y-hh-7)}" width="${f(2*hw+14)}" height="${f(2*hh+14)}" rx="6" stroke="${c.laser}" stroke-width="2" stroke-dasharray="5 5"/>`;
   const grab=(id,x,y,hw,hh)=>{const a=Math.max(hw+6,24),b=Math.max(hh+6,22);return`<rect class="mk" data-mark="${id}" x="${f(x-a)}" y="${f(y-b)}" width="${f(2*a)}" height="${f(2*b)}" fill="transparent"/>`};
   if(o.live){view={x:px=>(px-W/2-vx)/k+mx,y:py=>my-(py-(H-low)/2-vy)/k,k,fix:{k:k/z,mx,my,low}};namePos={}}
   const ending=o.live&&ap.cut&&sel<0,seen=new Set(),shown=new Set(),at=q=>Math.round(q.x*10)+','+Math.round(q.y*10);
   const uses={};L.forEach(T=>T.hs.forEach((_,i)=>{const q=[at(T.p[i]),at(T.p[i+1])].sort().join('|');uses[q]=(uses[q]||0)+1}));
-  const dimSpots=[],numSpots=[],nums=[],clash=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r,segs=L.flatMap((T,i)=>!inView(i)?[]:T.hs.flatMap((_,k)=>S.parts[i].walls[k].gap?[]:[[X(T.p[k].x),Y(T.p[k].y),X(T.p[k+1].x),Y(T.p[k+1].y)]]));
+  const dimSpots=[],numSpots=[],nums=[],clash=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r,segs=L.flatMap((T,i)=>!inView(i)?[]:T.hs.flatMap((_,k)=>S.parts[i].walls[k].gap?[]:[...along(T.p[k],T.p[k+1],T.bow[k]),T.p[k+1]].map((q,j,v)=>j&&[X(v[j-1].x),Y(v[j-1].y),X(q.x),Y(q.y)]).filter(Boolean)));
   const toSeg=(q,[a,b,c,d])=>{const l=(c-a)**2+(d-b)**2,t=l?Math.max(0,Math.min(1,((q.x-a)*(c-a)+(q.y-b)*(d-b))/l)):0;return Math.hypot(a+t*(c-a)-q.x,b+t*(d-b)-q.y)};
   L.forEach((T,pi)=>{if(!inView(pi))return;const p=S.parts[pi],n=p.walls.length,out=T.out,span=a=>(Math.max(...T.p.map(q=>q[a]))-Math.min(...T.p.map(q=>q[a])))*k,tight=o.live&&T.closed&&(span('x')<150||span('y')<110);
     for(let i=0;i<n;i++){
       const a=T.p[i],b=T.p[i+1];if(p.walls[i].gap){if(o.live)s+=`<path d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="3 7"/>`;continue}
       const h=T.hs[i],on=o.live&&pi==cur,picked=on&&i==sel,asked=o.live&&ptWall&&ptWall.p==pi&&ptWall.i==i,col=asked||picked||(on&&sel<0&&i==n-1&&!T.closed)||o.live&&shape!==null&&under(shape).has(pi)?c.laser:c.ink;
-      s+=`<path d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="${col}" stroke-width="${picked?(p.int?5.5:8):p.int?2.8:5.5}" stroke-linecap="round"/>`;
+      s+=`<path d="${wallD(T,i)}" stroke="${col}" stroke-width="${picked?(p.int?5.5:8):p.int?2.8:5.5}" stroke-linecap="round"/>`;
       const key=[at(a),at(b)].sort().join('|');
       if(!seen.has(key)){seen.add(key);const nx=-Math.sin(h*rad)*out,ny=Math.cos(h*rad)*out,off=(F*.95+4)*(uses[key]>1?-1:1);let r=((-h%360)+360)%360;if(r>90&&r<=270)r-=180;
-        if(!p.int||on){const u=p.walls[i].lab,cx=X((a.x+b.x)/2+(u?.x||0)),cy=Y((a.y+b.y)/2+(u?.y||0)),len=fmt(p.walls[i].len).length+1,sp=(z,d)=>{const x=cx+nx*d,y=cy-ny*d,w=Math.max(0,len*z*.26-z*.45),c=Math.cos(r*rad),t=Math.sin(r*rad);return[-1,0,1].map(j=>({x:x+j*w*c,y:y+j*w*t,r:z*.5}))};
+        if(!p.int||on){const u=p.walls[i].lab,q0=midArc(a,b,T.bow[i]),cx=X(q0.x+(u?.x||0)),cy=Y(q0.y+(u?.y||0)),len=fmt(T.lens[i]).length+1,sp=(z,d)=>{const x=cx+nx*d,y=cy-ny*d,w=Math.max(0,len*z*.26-z*.45),c=Math.cos(r*rad),t=Math.sin(r*rad);return[-1,0,1].map(j=>({x:x+j*w*c,y:y+j*w*t,r:z*.5}))};
           let Z=F,D=off;if(!u){const small=F*.78,near_=Math.sign(off)*(small*.8+4);let top=1e9;for(const[z,d]of[[F,off],[small,near_],[small,-near_],[small,near_+Math.sign(off)*F*1.05]]){const v=sp(z,d),m=v.reduce((t,q)=>t+2*dimSpots.filter(w=>clash(q,w)).length+segs.filter(g=>toSeg(q,g)<q.r+1).length,0);if(m<top){top=m;Z=z;D=d;if(!m)break}}}
           const own=sp(Z,D);dimSpots.push(...own);
-          const lx=cx+nx*D,ly=cy-ny*D,hit=rooming&&msel?.t=='dim'&&msel.p==pi&&msel.i==i,t=fmt(p.walls[i].len)+"'",up=Math.abs(Math.sin(r*rad))>.7,q=t.length*F*.27;
+          const lx=cx+nx*D,ly=cy-ny*D,hit=rooming&&msel?.t=='dim'&&msel.p==pi&&msel.i==i,t=fmt(T.lens[i])+"'",up=Math.abs(Math.sin(r*rad))>.7,q=t.length*F*.27;
           labels+=txt(lx,ly,t,hit?c.laser:col,Z,r);block.push({x:lx,y:ly,r:F*.75});if(rooming&&!p.int){dimGrabs+=grab(`${pi},${i},dim`,lx,ly,(up?F*.6:q)-8,(up?q:F*.6)-8);if(hit)s+=ring(lx,ly,up?F*.6:q,up?q:F*.6)}}}
-      if(o.live)hits+=`<path class="hit" data-p="${pi}" data-w="${i}" d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="transparent" stroke-width="36"/>`;
+      if(o.live)hits+=`<path class="hit" data-p="${pi}" data-w="${i}" d="${wallD(T,i)}" stroke="transparent" stroke-width="36"/>`;
+      if(picked&&canBow()){const q=midArc(a,b,T.bow[i]),x=f(X(q.x)),y=f(Y(q.y));if(bowing&&T.bow[i])s+=`<path d="M${f(X(a.x))} ${f(Y(a.y))}L${f(X(b.x))} ${f(Y(b.y))}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="3 7"/>`;labels+=`<circle cx="${x}" cy="${y}" r="${bowing?14:10}" fill="#1f6fe0" stroke="${c.paper}" stroke-width="3"/>`;dot=`<circle data-bow="1" cx="${x}" cy="${y}" r="28" fill="transparent"/>`}
     }
     if(!T.closed&&n>1&&o.live&&pi==cur&&!p.cut&&!p.int)s+=`<path d="M${f(X(T.p[n].x))} ${f(Y(T.p[n].y))}L${f(X(T.p[0].x))} ${f(Y(T.p[0].y))}" stroke="${c.soft}" stroke-width="1.5" stroke-dasharray="3 7"/>`;
     if(!n&&!p.from&&pi&&(pi!=cur||!p.at))return;
@@ -833,7 +864,7 @@ function picture(W,H,o){
     labels+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${hot?c.laser:c.num}"/><text x="${f(x)}" y="${f(y)}" fill="${c.numt}" font-size="${r==17?19:r==13?16:13}" font-weight="700" text-anchor="middle" dominant-baseline="central">${id}</text>`;
     if(hot){tips+=`<circle class="tip" data-p="${pi}" data-c="${i}" cx="${f(X(q.x))}" cy="${f(Y(q.y))}" r="24" fill="transparent"/>`;spots+=`<circle class="spot" data-p="${pi}" data-c="${i}" cx="${f(x)}" cy="${f(y)}" r="25" fill="transparent"/>`}
   }
-  L.forEach((T,i)=>{if(T.outer&&inView(i))s+=`<path d="M${T.outer.p.map(q=>f(X(q.x))+' '+f(Y(q.y))).join('L')}Z" stroke="#1f6fe0" stroke-width="2" stroke-dasharray="7 5"/>`});
+  L.forEach((T,i)=>{if(T.outer&&inView(i))s+=`<path d="M${T.outer.ring.map(q=>f(X(q.x))+' '+f(Y(q.y))).join('L')}Z" stroke="#1f6fe0" stroke-width="2" stroke-dasharray="7 5"/>`});
   if(o.live&&guides){if(guides.x!==undefined)s+=`<path d="M${f(X(guides.x))} 0V${H}" stroke="#1f6fe0" stroke-width="2" stroke-dasharray="8 6"/>`;if(guides.y!==undefined)s+=`<path d="M0 ${f(Y(guides.y))}H${W}" stroke="#1f6fe0" stroke-width="2" stroke-dasharray="8 6"/>`}
   // rooms and symbols
   L.forEach((T,pi)=>inView(pi)&&(S.parts[pi].marks||[]).forEach((m,mi)=>{
@@ -844,26 +875,26 @@ function picture(W,H,o){
       const x0=Math.min(...vx),x1=Math.max(...vx),y0=Math.min(...vy),y1=Math.max(...vy);hw=(x1-x0)/2;hh=(y1-y0)/2;cx=(x0+x1)/2;cy=(y0+y1)/2;const n=Math.max(1,Math.round(Math.max(hw,hh)/Math.max(1,Math.min(hw,hh))));for(let i=0;i<n;i++){const t=n>1?-1+(2*i+1)/n:0;block.push({x:cx+(hw>hh?t*hw:0),y:cy+(hw>hh?0:t*hh),r:Math.min(hw,hh)})}}
     if(on)s+=ring(cx,cy,hw,hh);
     if(rooming)grabs+=grab(`${pi},${mi}`,cx,cy,hw,hh)}));
-  if(rooming)hits=tips=spots='';let nameGrabs='';
+  if(rooming)hits=tips=spots=dot='';let nameGrabs='';
   // names and areas
   const isName=i=>rooming&&msel?.t=='name'&&msel.p==i,named=(x,y,i,w,h)=>{if(!o.live)return;namePos[i]={x:view.x(x),y:view.y(y)};if(rooming)nameGrabs+=grab(`${i},0,name`,x,y,w-4,h-4);if(isName(i))s+=ring(x,y,w,h)};
   const put=(x,y,p,T,F,i)=>{const q=isName(i)?c.laser:c.ink;labels+=txt(x,y-F*.6,p.name,q,F)+txt(x,y+F*.6,`${T.area.toFixed(o.live?1:2)} sq ft`,q,F,0,600);named(x,y,i,half(p,F),F*1.2)},root=i=>S.parts[i].from?root(S.parts[i].from.p):i,below=[];
   const half=(p,F)=>Math.max(p.name.length*F*.29,F*2.9);
   const tagged=(p,T)=>p.tag&&{x:X(T.mid.x+p.tag.x),y:Y(T.mid.y+p.tag.y)};L.forEach((T,i)=>{const p=S.parts[i],q=T.closed&&inView(i)&&tagged(p,T);if(q)for(let j=-2;j<=2;j++)block.push({x:q.x+half(p,F)*j/2,y:q.y,r:F*1.1})});
   L.forEach((T,i)=>{const p=S.parts[i];if(!T.closed||!inView(i))return;const tg=tagged(p,T);if(tg)return put(tg.x,tg.y,p,T,F,i);
-    if(!finished(p.name)){const g=T.p.slice(0,-1).map(q=>({x:X(q.x),y:Y(q.y)})),m={x:X(T.mid.x),y:Y(T.mid.y)};
+    if(!finished(p.name)){const g=T.ring.map(q=>({x:X(q.x),y:Y(q.y)})),m={x:X(T.mid.x),y:Y(T.mid.y)};
       for(const z of[F,F*.78]){const q=labelSpot(g,m,half(p,z),z*1.2,block);if(q.room>=1)return put(q.x,q.y,p,T,z,i)}
       if(o.live){const q=labelSpot(g,m,p.name.length*F*.23,F*.45,block);if(q.room>=.9){labels+=txt(q.x,q.y,p.name,isName(i)?c.laser:c.ink,F*.78);named(q.x,q.y,i,p.name.length*F*.23,F*.45)}return}}
-    const r=root(i),ys=L.flatMap((U,j)=>root(j)==r?U.p.map(q=>Y(q.y)):[]),xs=T.p.map(q=>X(q.x)),x=(Math.min(...xs)+Math.max(...xs))/2,w=half(p,F)+8;let y=Math.max(...ys)+F*3.1,n=1;
+    const r=root(i),ys=L.flatMap((U,j)=>root(j)==r?U.ring.map(q=>Y(q.y)):[]),xs=T.p.map(q=>X(q.x)),x=(Math.min(...xs)+Math.max(...xs))/2,w=half(p,F)+8;let y=Math.max(...ys)+F*3.1,n=1;
     while(below.some(b=>Math.abs(b.x-x)<b.w+w&&Math.abs(b.y-y)<F*2.4)){y+=F*2.5;n++}
-    if([-1,-.5,0,.5,1].some(j=>segs.some(g=>toSeg({x:x+j*(w-8),y},g)<F*1.3))){const g=T.p.slice(0,-1).map(q=>({x:X(q.x),y:Y(q.y)})),m={x:X(T.mid.x),y:Y(T.mid.y)};for(const z of[F,F*.78]){const q=labelSpot(g,m,half(p,z),z*1.2,block);if(q.room>=1)return put(q.x,q.y,p,T,z,i)}}
+    if([-1,-.5,0,.5,1].some(j=>segs.some(g=>toSeg({x:x+j*(w-8),y},g)<F*1.3))){const g=T.ring.map(q=>({x:X(q.x),y:Y(q.y)})),m={x:X(T.mid.x),y:Y(T.mid.y)};for(const z of[F,F*.78]){const q=labelSpot(g,m,half(p,z),z*1.2,block);if(q.room>=1)return put(q.x,q.y,p,T,z,i)}}
     below.push({x,y,w,n,i});put(x,y,p,T,F,i)});
   const need=Math.max(0,...below.filter(b=>inView(b.i)).map(b=>b.n));if(need>rows&&need<5&&!FX)return picture(W,H,{...o,rows:need});
   marks.forEach((m,i)=>{const e=A.p[an],x=X(e.x+m.t*Math.cos(pend*rad)),y=Y(e.y+m.t*Math.sin(pend*rad)),on=i==popIx;
     if(on&&m.off>.05)s+=`<path d="M${f(x)} ${f(y)}L${f(X(m.q.x))} ${f(Y(m.q.y))}" stroke="${c.laser}" stroke-width="1.5" stroke-dasharray="2 6"/>`;
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${on?9:6}" fill="${on?c.laser:c.paper}" stroke="${c.laser}" stroke-width="2.5"/>`});
   if(ghost){const e=A.p[an];s+=`<path d="M${f(X(e.x))} ${f(Y(e.y))}L${f(X(ghost.x))} ${f(Y(ghost.y))}" stroke="${c.laser}" stroke-width="4" stroke-dasharray="4 9" stroke-linecap="round"/>`;if(ghost.l)labels+=txt(X((e.x+ghost.x)/2),Y((e.y+ghost.y)/2),fmt(ghost.l)+"'",c.laser,F)}
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}${tips}${spots}${dimGrabs}${nameGrabs}${grabs}</svg>`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" font-family="Barlow,Arial,sans-serif" role="img" aria-label="House sketch">${o.live?'':`<path d="M0 0H${W}V${H}H0Z" fill="${c.paper}"/>`}${s}${labels}${hits}${tips}${spots}${dot}${dimGrabs}${nameGrabs}${grabs}</svg>`;
 }
 /* Symbols, drawn in feet around their own center: d is line work, box is the space it takes up. Doors sit on the wall line and swing up. */
 const run_=(x,y,w,h,down,n)=>{let d=`M${x} ${y}h${w}v${h}h${-w}Z`;for(let i=1;i<n;i++)d+=down?`M${x} ${y+h*i/n}h${w}`:`M${x+w*i/n} ${y}v${h}`;return d};
@@ -890,7 +921,7 @@ const SYM={
 const shapeOf=m=>SYM[m.k].f(m.l||SYM[m.k].l),symName=n=>Object.keys(SYM).find(k=>SYM[k].n==n);
 const icon=k=>{const{d,box:[a,b,c,e]}=SYM[k].f(SYM[k].l),z=Math.max(c-a,e-b)*1.1,x=(a+c)/2-z/2,y=(b+e)/2-z/2;return`<svg viewBox="${x} ${y} ${z} ${z}" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`};
 /* The wall a door belongs on: the closest one to a spot, with the door turned to match and swinging toward the spot. */
-function onWall(q,m,reach=3){let best=null;lay().forEach((T,i)=>{const p=S.parts[i];if(p.cut)return;p.walls.forEach((w,k)=>{if(w.gap)return;const a=T.p[k],h=T.hs[k]*rad,ux=Math.cos(h),uy=Math.sin(h),x=q.x-a.x,y=q.y-a.y,half=Math.min((m.l||3)/2,w.len/2),t=Math.max(half,Math.min(w.len-half,x*ux+y*uy)),d=Math.hypot(x-t*ux,y-t*uy);
+function onWall(q,m,reach=3){let best=null;lay().forEach((T,i)=>{const p=S.parts[i];if(p.cut)return;p.walls.forEach((w,k)=>{if(w.gap||T.bow[k])return;const a=T.p[k],h=T.hs[k]*rad,ux=Math.cos(h),uy=Math.sin(h),x=q.x-a.x,y=q.y-a.y,half=Math.min((m.l||3)/2,w.len/2),t=Math.max(half,Math.min(w.len-half,x*ux+y*uy)),d=Math.hypot(x-t*ux,y-t*uy);
     if(d<reach&&(!best||d<best.d-.01))best={d,i,x:a.x+t*ux,y:a.y+t*uy,h:T.hs[k],side:ux*y-uy*x}})});
   if(!best)return null;const inn={x:best.x-.5*Math.sin(best.h*rad),y:best.y+.5*Math.cos(best.h*rad)},left=Math.abs(best.side)>.4?best.side>0:areaAt(inn)>=0;
   return{...best,p:hostOf(best.i),rot:Math.round(((((left?0:180)-best.h)%360)+360)%360*100)/100}}
@@ -905,6 +936,8 @@ function hint(T,num){
   if(shape!==null&&T.outer&&!entry)return`${T.raw.toFixed(1)} inside, ${T.area.toFixed(1)} with the walls. Tap any wall that isn’t an outside wall, like a stairwell or railing.`;
   if(shape!==null)return entry?'Tap an arrow to move it that far.':'Drag it, or tap an arrow for half a foot. Enter a number first to move it farther.';
   if(adding&&!startFrom)return'Pick one below, or type a name.';
+  if(bowing&&canBow())return'Each tap moves it a tenth of a foot. To go straight to a depth, enter it or shoot it, then tap the arrow. You can also drag the dot.';
+  if(canBow()&&!entry)return'To curve this wall, tap the blue dot.';
   if(ptWall)return'The laser works here too.';
   if(entry&&!p.cut&&popNow())return`Tap the same arrow again to add this to ${fmt(popNow().t)}, or Enter to use it by itself.`;
   if(placing&&cutting)return'Tap the numbered corner where the line starts. If there isn’t one, tap the wall.';
@@ -915,6 +948,7 @@ function hint(T,num){
   if(p.int)return n?'Keep going, or tap Done.':'Tap an arrow with no length to go all the way to the next wall.';
   if(startFrom)return'Pick one, then draw it. If the first wall heads into a finished area, it splits that area.';
   if(!n)return p.from?'Tap a length, then an arrow.':p.at?'Tap a length, then an arrow.':cur?'Tap a length, then an arrow. It sits beside the house until you’re done.':'Start at a front corner. Tap a length, then an arrow.';
+  if(T.closed&&p.plan?.gar&&!S.parts.some(q=>q!=p&&q.walls.length&&/garage|carport/i.test(q.name)))return`The ${p.plan.gar} is still part of this. Tap Split area to separate it.`;
   if(T.closed){const z=sizeRows().find(z=>z.flag&&sizeNowIn(z.n,p.name));if(z)return`${z.n} is ${offBy(z)}. Recheck a wall?`}
   if(T.closed)return justClosed()?'Not finished? Just keep drawing.':`${p.name} closes.`;
   if(p.walls.some(w=>w.gap))return'There’s a gap in this outline. To fill it, tap Start here, then a corner next to it.';
@@ -991,7 +1025,7 @@ const LIST=[
   {k:'ftr',on:'2.6',n:'Interior trim',c:['Painted wood','Stained wood','Other'],many:1,t:'Condition'},
   {k:'fbf',on:'2.6',n:'Bath floors',c:['Tile','Vinyl plank','Vinyl','Hardwood','Other'],lab:{'Vinyl plank':'LVP'},many:1,t:'Condition'},
   {k:'fbw',on:'2.6',n:'Bath wainscot',s:'Tub and shower surround',c:['None','Tile','Fiberglass','Acrylic','Other'],many:1,t:'Condition'},
-  {k:'under',n:'Attic and crawl space',s:'What you looked in',c:['Looked in attic','Looked in crawl','No access'],many:1}]],
+  {k:'under',n:'Attic and crawl space',s:'What you looked in',c:['Looked in attic','Looked in crawl','No access','Didn’t look in either'],many:1}]],
  ['Ask the owner',[
   {k:'kit',n:'Kitchen updates',kinds:['Kitchen']},
   {k:'bath',n:'Bath updates',kinds:['Bath','1/2 Bath']},
@@ -1212,7 +1246,7 @@ const tapList=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
   if(d.ok7){setItem(k,a=>{a.ok7=a.ok7==d.ok7?'':d.ok7});return renderList()}
   if(d.vault){setMore(k,h,m=>({...m,v:!m.v}));return renderList()}
   if(d.sub){const u=q.sub.find(u=>u.f==d.sub);setItem(k,a=>{const v=a.f?.[u.f]||[];a.f={...a.f,[u.f]:v.includes(d.v)?v.filter(y=>y!=d.v):u.many?withOld(u.o,[]).concat(v.filter(y=>!u.o.includes(y))).filter(y=>y==d.v||v.includes(y)):[d.v]}});return renderList()}
-  setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No )/.test(x)?[...h.filter(y=>!/^(None|No )/.test(y)),x]:[x];
+  setItem(k,a=>{const h=a.c||[];a.c=h.includes(x)?h.filter(y=>y!=x):q.many&&!/^(None|No |Didn)/.test(x)?[...h.filter(y=>!/^(None|No |Didn)/.test(y)),x]:[x];
     const keep=open4(q,a).map(u=>u.f);for(const z of['f','x'])if(a[z])a[z]=Object.fromEntries(Object.entries(a[z]).filter(([y])=>keep.includes(y)))});
   if(q.sub){renderList();if(x=='Other'&&got(k).c?.includes(x))[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k)?.querySelector('.txt')?.focus();return}
   b.parentNode.querySelectorAll('[data-c]').forEach(z=>z.setAttribute('aria-pressed',!!got(k).c?.includes(z.dataset.c)));markRow(k)};
@@ -1256,10 +1290,10 @@ function renderNotes(){
 function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':rooming_()||mode=='list'?'Speak a note':'Speak'}
 function render(){
   const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
-  $('entry').textContent=entry||(shape!==null?`${S.parts[shape].name} selected`:sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing||starting?'Pick a corner':startFrom?'Pick what starts here':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?(p.int?'Interior wall':p.name)+', in feet':'First wall, in feet'):T.closed?'Outline closed':p.int?'Next interior wall':'Next wall');
+  $('entry').textContent=entry||(shape!==null?`${S.parts[shape].name} selected`:bowing?(T.bow[sel]?`Curve is ${fmt(Math.abs(T.bow[sel]))} ft deep`:'How deep is the curve?'):sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing||starting?'Pick a corner':startFrom?'Pick what starts here':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?(p.int?'Interior wall':p.name)+', in feet':'First wall, in feet'):T.closed?'Outline closed':p.int?'Next interior wall':'Next wall');
   $('entry').classList.toggle('empty',!entry);
-  document.querySelectorAll('.dir').forEach(b=>{const h=heading(b.dataset.k),on=sel>=0?Math.abs(norm(h-T.hs[sel]))<.5:pend!==null&&Math.abs(norm(h-pend))<.5;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  $('del').hidden=sel<0;$('shdel').hidden=$('shname').hidden=shape===null;$('shin').hidden=shape===null||!!S.parts[shape].cut||!L[shape].closed||!(finished(S.parts[shape].name)||S.parts[shape].inT);$('shin').textContent=shape!==null&&S.parts[shape].inT?`Inside, ${fmt(S.parts[shape].inT)} ft walls`:'Measured inside';$('wside').hidden=sel<0||!p.inT||!T.closed||ptWall!==null;$('wside').textContent=p.walls[sel]?.nx?'It’s an outside wall':'Not an outside wall';$('shline').hidden=shape===null||levelRoots().length<2;$('cancel').textContent=shape!==null?'Done':'Cancel';$('cancel').hidden=shape===null&&sel<0&&!placing&&!adding&&!starting&&!p.cut;$('add').hidden=$('split').hidden=$('trim').hidden=$('start').hidden=$('inner').hidden=shape!==null||!!p.int||sel>=0||adding||starting||!!placing||!!p.cut;$('point').hidden=sel<0||!!ptWall||!!p.int;$('swap').hidden=!swap;$('idone').hidden=!p.int||sel>=0||starting||adding||!!placing;
+  document.querySelectorAll('.dir').forEach(b=>{const h=heading(b.dataset.k),on=bowing?false:sel>=0?Math.abs(norm(h-T.hs[sel]))<.5:pend!==null&&Math.abs(norm(h-pend))<.5;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('del').hidden=sel<0||bowing;$('shdel').hidden=$('shname').hidden=shape===null;$('shin').hidden=shape===null||!!S.parts[shape].cut||!L[shape].closed||!(finished(S.parts[shape].name)||S.parts[shape].inT);$('shin').textContent=shape!==null&&S.parts[shape].inT?`Inside, ${fmt(S.parts[shape].inT)} ft walls`:'Measured inside';$('wside').hidden=sel<0||!p.inT||!T.closed||ptWall!==null;$('wside').textContent=p.walls[sel]?.nx?'It’s an outside wall':'Not an outside wall';$('shline').hidden=shape===null||levelRoots().length<2;$('cancel').textContent=shape!==null||bowing?'Done':'Cancel';$('cancel').hidden=shape===null&&sel<0&&!placing&&!adding&&!starting&&!p.cut;$('add').hidden=$('split').hidden=$('trim').hidden=$('start').hidden=$('inner').hidden=shape!==null||!!p.int||sel>=0||adding||starting||!!placing||!!p.cut;$('point').hidden=sel<0||!!ptWall||!!p.int||bowing||!!T.bow[sel];$('unbow').hidden=!canBow()||!T.bow[sel];$('swap').hidden=!swap;$('idone').hidden=!p.int||sel>=0||starting||adding||!!placing;
   const miss=smallMiss();$('close').textContent=p.cut?'Meet the wall':'Close it';
   $('close').hidden=p.cut?shortfall()===null:!miss&&!(sel<0&&!placing&&!adding&&!starting&&p.from&&!p.int&&!p.walls.some(w=>w.gap)&&n>1&&!T.closed&&closer(T).ok&&Math.abs(norm(closer(T).h-T.h))<179);
   const kind=adding?(startFrom?'s':cutting?'c':'a'):'';
@@ -1274,7 +1308,7 @@ function render(){
   $('area').hidden=planPick!==null||n<3||p.cut||!!p.int;$('area').textContent=T.closed?`${T.area.toFixed(1)} sq ft`:`About ${Math.round(T.area)} sq ft`;
   $('area').style.fontSize=T.closed?'':'16px';
   $('fold').setAttribute('aria-expanded',openWalls);$('wallbox').hidden=!openWalls;
-  $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3><button class="foldy" data-fold="${pi}" aria-expanded="${openParts.has(pi)}"><span class="tri" aria-hidden="true"></span>${q.cut?'Dividing line':esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft'+(L[pi].outer?', walls added':''):''}</button></h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${L[pi].closed?`<button class="line" data-name="${pi}">Rename</button>`:''}${pi||q.walls.length?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol${openParts.has(pi)?'':' hidden'}>${q.walls.map((w,i)=>w.gap?'':`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${q.int?`Wall ${i+1}`:`${num(pi,i)} to ${num(pi,i+1)}`}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span>${w.calc?' lined up':''}</span><b>${fmt(w.len)} ft</b></button></li>`).join('')}</ol>`).join('');
+  $('walls').innerHTML=S.parts.map((q,pi)=>`<div class="part"><h3><button class="foldy" data-fold="${pi}" aria-expanded="${openParts.has(pi)}"><span class="tri" aria-hidden="true"></span>${q.cut?'Dividing line':esc(q.name)}${L[pi].closed?', '+L[pi].area.toFixed(1)+' sq ft'+(L[pi].outer?', walls added':''):''}</button></h3><span>${pi!=cur&&!L[pi].closed?`<button class="line" data-go="${pi}">Keep drawing</button>`:''}${L[pi].closed?`<button class="line" data-name="${pi}">Rename</button>`:''}${pi||q.walls.length?`<button class="line" data-drop="${pi}">Delete</button>`:''}</span></div><ol${openParts.has(pi)?'':' hidden'}>${q.walls.map((w,i)=>w.gap?'':`<li><button data-p="${pi}" data-w="${i}" class="${pi==cur&&i==sel?'sel':''}"><span>${q.int?`Wall ${i+1}`:`${num(pi,i)} to ${num(pi,i+1)}`}</span><span><span class="dirn" style="transform:rotate(${-L[pi].hs[i]}deg)" role="img" aria-label="${dirWord(L[pi].hs[i])}">→</span>${w.calc?' lined up':''}${L[pi].bow[i]?' curved':''}</span><b>${fmt(L[pi].lens[i])} ft</b></button></li>`).join('')}</ol>`).join('');
   if(document.activeElement!=$('name'))$('name').value=S.name;
   renderNotes();draw();
 }
@@ -1315,7 +1349,10 @@ function key(k){
   else if(k=="'"){if(/^\d+$/.test(entry))entry+="' ";else say('Enter the feet first, then tap this and enter the inches.')}
   else{if(shotBy)entry='';if(entry.length<40)entry+=k}
   shotBy=false;render()}
-$('keys').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+let again_=null,ran=false;const stopRun=()=>{clearTimeout(again_);again_=null};
+$('keys').addEventListener('pointerdown',e=>{ran=false;const k=e.target.closest('button')?.dataset.k;if(!DIRS[k]||!bowing||entry)return;const go=()=>{if(!bowing)return stopRun();ran=true;key(k);again_=setTimeout(go,110)};again_=setTimeout(go,450)});
+for(const x of['pointerup','pointercancel','blur'])window.addEventListener(x,stopRun);$('keys').oncontextmenu=e=>{if(bowing)e.preventDefault()};
+$('keys').onclick=e=>{const b=e.target.closest('button');if(ran){ran=false;return}if(b)key(b.dataset.k)};
 $('angle').onchange=render;
 document.addEventListener('keydown',e=>{ // keyboard, or a laser in keyboard mode
   if(mode!='walls'||$('askname').open||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.target.type!='checkbox')return;
@@ -1349,7 +1386,7 @@ const markAt=e=>{const t=e.target.closest?.('[data-mark]');if(!t)return null;con
 /* What's selected in Rooms or Symbols: a label or symbol, an area's name, or a wall's measurement. */
 function picked(){const p=msel&&S.parts[msel.p];if(!p)return null;
   if(msel.t=='name')return{kind:'name',what:p.name,moved:!!p.tag};
-  if(msel.t=='dim'){const w=p.walls[msel.i];return w&&{kind:'dim',what:fmt(w.len)+' ft',moved:!!w.lab}}
+  if(msel.t=='dim'){const w=p.walls[msel.i];return w&&{kind:'dim',what:fmt(lay()[msel.p].lens[msel.i])+' ft',moved:!!w.lab}}
   const m=p.marks?.[msel.i];return m?{kind:'mark',what:m.n,mark:m}:null}
 const r2=v=>Math.round(v*100)/100,rootOf=i=>S.parts[i].from?rootOf(S.parts[i].from.p):i;
 function shift(dx,dy){const m=picked(),p=S.parts[msel.p];if(!m)return;const add=o=>({x:r2(o.x+dx),y:r2(o.y+dy)});
@@ -1363,9 +1400,12 @@ function seat(){const m=picked()?.mark;if(!m||!SYM[m.k]?.door)return;const o=lay
 box.onpointerdown=e=>{
   if(rooming_()&&!drop&&!fingers.size){const m=markAt(e);if(m){const q=spot(e);moved=false;dragged={m,id:e.pointerId,q,at:q};return}}
   if(mode=='walls'&&shape!==null&&!dragged&&!fingers.size){const q=spot(e),i=shapeAt({x:view.x(q.x),y:view.y(q.y)});if(i>=0&&rootOf(i)==rootOf(shape)){moved=false;dragged={shape:1,id:e.pointerId,q,at:q};return}}
+  if(mode=='walls'&&e.target.dataset?.bow&&!dragged&&!fingers.size){const q=spot(e);moved=false;dragged={bow:1,id:e.pointerId,q};return}
   if(dragged)return;if(!fingers.size)moved=false;fingers.set(e.pointerId,spot(e));grip=hold()};
 box.onpointermove=e=>{
   if(dragged){if(e.pointerId!=dragged.id)return;const q=spot(e);
+    if(dragged.bow){if(!moved){if(Math.hypot(q.x-dragged.q.x,q.y-dragged.q.y)<6)return;moved=true;bowing=true;entry='';snap();dragged.fix=view.fix;try{box.setPointerCapture(e.pointerId)}catch{}}
+      const T=lay()[cur],a=T.p[sel],b=T.p[sel+1],h=T.hs[sel]*rad,x=view.x(q.x)-(a.x+b.x)/2,y=view.y(q.y)-(a.y+b.y)/2;setBow(Math.round((y*Math.cos(h)-x*Math.sin(h))*10)/10);say(bowText());return draw()}
     if(dragged.shape){if(!moved){if(Math.hypot(q.x-dragged.q.x,q.y-dragged.q.y)<6)return;moved=true;snap();freeze();dragged.base={...S.parts[rootOf(shape)].at};dragged.fix=view.fix;try{box.setPointerCapture(e.pointerId)}catch{}}
       dragShape((q.x-dragged.q.x)/view.k,(dragged.q.y-q.y)/view.k);return draw()}
     if(!moved){if(Math.hypot(q.x-dragged.q.x,q.y-dragged.q.y)<6)return;moved=true;snap();if(JSON.stringify(msel)!=JSON.stringify(dragged.m))whole=false;msel=dragged.m;dragged.fix=view.fix;try{box.setPointerCapture(e.pointerId)}catch{}}
@@ -1374,12 +1414,13 @@ box.onpointermove=e=>{
   if(!moved){if(Math.hypot(g.x-grip.x,g.y-grip.y)<8&&Math.abs(g.d-grip.d)<8)return;moved=true;for(const i of fingers.keys())try{box.setPointerCapture(i)}catch{}}
   holdView();V.x+=g.x-grip.x;V.y+=g.y-grip.y;if(g.d&&grip.d)zoomAt(g.d/grip.d,g.x,g.y);grip=g;draw()};
 box.onpointerup=box.onpointercancel=e=>{
+  if(dragged?.bow){if(e.pointerId!=dragged.id)return;dragged=null;if(moved){nudging=false;save();render()}return}
   if(dragged?.shape){if(e.pointerId!=dragged.id)return;dragged=null;if(moved){const g=guides;guides=null;say(`${S.parts[shape].name} moved.${g&&(g.x!==undefined||g.y!==undefined)?' Lined up with another shape.':''}`);save(true);render()}return}
   if(dragged){if(e.pointerId!=dragged.id)return;dragged=null;if(moved){if(picked()?.mark){if(SYM[picked().mark.k]?.door)seat();else rehome()}say(`${whole?'Shape':picked().what} moved.`);save();render()}return}
   fingers.delete(e.pointerId);if(fingers.size)grip=hold()};
 box.addEventListener('wheel',e=>{e.preventDefault();const q=spot(e);zoomAt(Math.exp(-e.deltaY/400),q.x,q.y);draw()},{passive:false});
 /* A label dragged into another area belongs to that area from then on. */
-const areaAt=q=>{const L=lay();return S.parts.findIndex((p,i)=>L[i].closed&&!p.cut&&inside(q,L[i].p.slice(0,-1)))};
+const areaAt=q=>{const L=lay();return S.parts.findIndex((p,i)=>L[i].closed&&!p.cut&&inside(q,L[i].ring))};
 function rehome(){const L=lay(),m=S.parts[msel.p].marks[msel.i],q={x:L[msel.p].p[0].x+m.x,y:L[msel.p].p[0].y+m.y},t=areaAt(q);if(t<0||t==msel.p)return;
   S.parts[msel.p].marks.splice(msel.i,1);const o=L[t].p[0];(S.parts[t].marks??=[]).push({...m,x:q.x-o.x,y:q.y-o.y});msel={p:t,i:S.parts[t].marks.length-1}}
 const look=i=>{if(lay()[cur].closed&&rootOf(cur)!=rootOf(i))cur=i};
@@ -1410,7 +1451,7 @@ $('rk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
   if(/less|more/.test(a))say(`${m.n}, ${fmt(m.l)} ft ${o.door?'wide':/^(Stairs)$/.test(o.n)?'long':'each flight'}.`);save();render()});
 box.onclick=e=>{if(moved)return;
   if(rooming_()){if(drop)return placeMark(e);const m=markAt(e);if(JSON.stringify(m)!=JSON.stringify(msel))whole=nudging=false;msel=m;if(m){look(m.p);say(picked().what+'.')}return render()}
-  let d=e.target.dataset||{};
+  let d=e.target.dataset||{};if(d.bow)return startBow();
   if(d.c!==undefined){let best=1e9;box.querySelectorAll('.tip,.spot').forEach(t=>{const b=t.getBoundingClientRect(),m=Math.hypot(b.x+b.width/2-e.clientX,b.y+b.height/2-e.clientY);if(m<best){best=m;d=t.dataset}})}
   if(planPick!==null){if(d.plan)planCorner(+d.c);return}
   if(starting){const b=spot(e),q={x:view.x(b.x),y:view.y(b.y)};
@@ -1432,6 +1473,7 @@ $('idone').onclick=()=>{calm();pend=held=null;leaveInner();say('Interior wall do
 $('start').onclick=()=>{if(!any())return say('Draw a wall first.',true);prune();sweep();calm();pend=held=null;starting=true;say('Where do you want to start?');render();showDraw()};
 $('split').onclick=()=>{if(!lay().some(T=>T.closed))return say('Finish the outline first, then you can split it.',true);prune();calm();pend=held=null;adding=cutting=true;say('What are you separating?');render();showChips()};
 $('point').onclick=()=>askPoint(cur,sel);
+$('unbow').onclick=()=>{snap();setBow(0);nudging=false;say(bowText());save();render()};
 const flat=/deck|porch|patio|garage|carport|crawl|storage|dividing|sunroom|open to/i;
 const copies=()=>{if(!placing||cutting||flat.test(placing))return[];const L=lay();return S.parts.map((p,i)=>i).filter(i=>L[i].closed&&!flat.test(S.parts[i].name))};
 function splitBetween(a,b,name){ // true if it worked; one undo step
@@ -1509,7 +1551,7 @@ async function dropJob(){const id=S.id,n=S.name||'The job',kept={};for(const[k,x
 $('trash').onclick=e=>{const id=e.target.closest('button')?.dataset.back,x=trash[id];if(!x)return;delete trash[id];all[id]=x.s;dirty.add(id);for(const k in x.notes){notes[k]=x.notes[k];delN.delete(k);dirtyN.add(k)}open(x.s);flush();say(`${x.s.name||'The job'} is back.`);window.scrollTo(0,0)};
 const roomLine=p=>{const c={};for(const m of p.marks||[])c[m.n]=(c[m.n]||0)+1;const v=Object.entries(c).map(([n,k])=>k>1?`${n} x${k}`:n);return v.length?`\nRooms and symbols: ${v.join(', ')}`:''};
 function summary(){const L=lay(),num=numberer(S.parts,L);
-  return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>p.int?`\nInterior wall in ${S.parts[p.from.p].name}: ${p.walls.map((w,k)=>w.gap?'gap':`${fmt(w.len)} ft ${dirWord(L[i].hs[k])}`).join(', ')}`:`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>w.gap?`Corner ${num(i,k)} to ${num(i,k+1)}: gap, no wall drawn`:`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}${w.calc?' (lined up on the sketch, not measured)':''}`).join('\n')+roomLine(p)+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft${L[i].outer?` to the outside. Measured inside at ${L[i].raw.toFixed(2)} sq ft; ${fmt(p.inT)} ft walls added. Outside lengths: ${p.walls.map((w,k)=>`${num(i,k)} to ${num(i,k+1)} ${fmt(L[i].outer.lens[k])}${w.nx?' (not an outside wall)':''}`).join(', ')}`:''}`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
+  return (S.name||'Sketch')+'\n'+S.parts.map((p,i)=>p.int?`\nInterior wall in ${S.parts[p.from.p].name}: ${p.walls.map((w,k)=>w.gap?'gap':`${fmt(w.len)} ft ${dirWord(L[i].hs[k])}`).join(', ')}`:`\n${p.name}${p.from?`, attached at corner ${num(i,0)}`:''}\n`+p.walls.map((w,k)=>w.gap?`Corner ${num(i,k)} to ${num(i,k+1)}: gap, no wall drawn`:`Corner ${num(i,k)} to ${num(i,k+1)}: ${fmt(w.len)} ft ${dirWord(L[i].hs[k])}${L[i].bow[k]?` corner to corner, curved ${L[i].bow[k]*L[i].out>0?'outward':'inward'} ${fmt(Math.abs(L[i].bow[k]))} ft at the middle, ${fmt(L[i].lens[k])} ft along the curve`:''}${w.calc?' (lined up on the sketch, not measured)':''}`).join('\n')+roomLine(p)+`\n${L[i].closed?`Closed, ${L[i].area.toFixed(2)} sq ft${L[i].outer?` to the outside. Measured inside at ${L[i].raw.toFixed(2)} sq ft; ${fmt(p.inT)} ft walls added. Outside lengths: ${p.walls.map((w,k)=>`${num(i,k)} to ${num(i,k+1)} ${fmt(L[i].outer.lens[k])}${w.nx?' (not an outside wall)':''}`).join(', ')}`:''}`:`Not closed, gap ${fmt(L[i].gap)} ft`}`).join('\n')}
 $('copy').onclick=async()=>{if(!any())return say('No walls to copy yet.',true);
   try{await navigator.clipboard.writeText(summary());say('Measurements copied.')}catch{say('This browser wouldn’t copy them.',true)}};
 async function shot(){
@@ -1543,7 +1585,8 @@ window.laserReading=feet=>{
   if(v<=0)return say('That reading is too short to draw.',true);
   if(sel<0&&lay()[cur].closed&&!justClosed())return say(`${P().name} is already closed. Tap Add area to draw something else.`,true);
   entry=fmt(v);held=null;shotBy=true;
-  if(sel>=0)say(`Laser: ${entry} ft. Tap Enter to change the wall.`);
+  if(bowing)say(`Laser: ${entry} ft. Tap the arrow it curves toward.`);
+  else if(sel>=0)say(`Laser: ${entry} ft. Tap Enter to change the wall.`);
   else if(pend!==null){if(run([{len:Math.round(v*100)/100}]))entry=''}
   else say(`Laser: ${entry} ft. Tap an arrow.`);
   render()};
