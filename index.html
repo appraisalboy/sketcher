@@ -317,7 +317,7 @@ function trace(walls,first,ox=0,oy=0){
   walls.forEach((w,i)=>{if(i)h+=w.turn;hs.push(h);x+=w.len*Math.cos(h*rad);y+=w.len*Math.sin(h*rad);p.push({x,y})});
   const gx=ox-x,gy=oy-y,gap=Math.hypot(gx,gy);let a=0,cx=0,cy=0;
   p.forEach((q,i)=>{const r=p[(i+1)%p.length],k=(q.x-ox)*(r.y-oy)-(r.x-ox)*(q.y-oy);a+=k;cx+=k*(q.x+r.x-2*ox);cy+=k*(q.y+r.y-2*oy)});
-  const closed=walls.length>2&&gap<.05&&!walls.some(w=>w.gap),sum=walls.reduce((t,w,i)=>t+(i?w.turn:0),0);
+  const closed=(walls.length>2||walls.length==2&&walls.some(w=>w.bow))&&gap<.05&&!walls.some(w=>w.gap),sum=walls.reduce((t,w,i)=>t+(i?w.turn:0),0);
   // which side of the walls is outdoors: -1 right of travel, 1 left of travel
   const out=closed&&a?(a>0?-1:1):Math.abs(sum)>=180?(sum>0?-1:1):(Math.abs(norm(first))>90||norm(first)==90?1:-1);
   return{p,hs,h,gx,gy,gap,closed,out,area:Math.abs(a)/2,mid:a?{x:ox+cx/(3*a),y:oy+cy/(3*a)}:p[0]};
@@ -331,11 +331,13 @@ function along(a,b,bow){if(!bow)return[a];const c=Math.hypot(b.x-a.x,b.y-a.y),{r
   for(let i=1;i<n;i++){const z=t*(i/n-.5);o.push({x:m.x+r*(ux*Math.sin(z)+nx*Math.cos(z)),y:m.y+r*(uy*Math.sin(z)+ny*Math.cos(z))})}return o}
 const midArc=(a,b,bow)=>{const c=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:(a.x+b.x)/2-(b.y-a.y)/c*(bow||0),y:(a.y+b.y)/2+(b.x-a.x)/c*(bow||0)}};
 /* T.bow is each wall's curve, shared by an attached area that runs along the same wall. T.lens is the length along the wall, T.ring the outline with its curves, and T.flat the area before them. */
+const twin=p=>p.walls.length==2&&Math.abs(Math.abs(norm(p.walls[1].turn))-180)<.01; // out along a wall and back, so its curve is its own
 function curved(parts,L){
-  const own=[];L.forEach((T,i)=>parts[i].walls.forEach((w,k)=>{if(w.bow)own.push({i,k,a:T.p[k],b:T.p[k+1],bow:w.bow})}));
+  const own=[];L.forEach((T,i)=>parts[i].walls.forEach((w,k)=>{if(w.bow&&!twin(parts[i]))own.push({i,k,a:T.p[k],b:T.p[k+1],bow:w.bow})}));
   L.forEach((T,i)=>{const W=parts[i].walls;T.bow=W.map((w,k)=>{if(w.bow)return w.bow;if(w.gap||parts[i].int||parts[i].cut||!own.length)return 0;for(const o of own){if(o.i==i)continue;if(near(o.a,T.p[k])&&near(o.b,T.p[k+1]))return o.bow;if(near(o.b,T.p[k])&&near(o.a,T.p[k+1]))return-o.bow}return 0});
     T.lens=W.map((w,k)=>arcOf(w.len,T.bow[k]).len);T.ring=T.p.slice(0,W.length).flatMap((q,k)=>along(q,T.p[k+1],T.bow[k]));if(!T.closed)T.ring.push(T.p[W.length]);
-    T.flat=T.area;if(T.closed)T.bow.forEach((b,k)=>{if(b)T.area+=T.out*Math.sign(b)*arcOf(W[k].len,b).seg})});
+    T.flat=T.area;if(T.closed&&twin(parts[i])){let a=0,x=0,y=0;T.ring.forEach((q,k)=>{const z=T.ring[(k+1)%T.ring.length];a+=q.x*z.y-z.x*q.y;x+=q.x;y+=q.y});T.out=a>0?-1:1;T.mid={x:x/T.ring.length,y:y/T.ring.length};T.flat=0;T.area=0}
+    if(T.closed)T.bow.forEach((b,k)=>{if(b)T.area+=T.out*Math.sign(b)*arcOf(W[k].len,b).seg})});
   return L}
 function plain(parts){
   const L=[],root=i=>parts[i].from?root(parts[i].from.p):i;let right=null;
@@ -580,8 +582,12 @@ function shortfall(){ // a dividing line that stops just shy of, or just past, a
   const p=P(),n=p.walls.length;if(!p.cut||!n)return null;const L=lay(),T=L[cur],a=T.p[n-1],h=T.hs[n-1],q={x:a.x+.1*Math.cos(h*rad),y:a.y+.1*Math.sin(h*rad)};
   const H=rings(L).find(o=>inside(q,o.g)),t=H&&crossings(a,h,H.g)[0];return t&&Math.abs(t-p.walls[n-1].len)<=1?t:null;
 }
+let direct=false;const toCorner=()=>sel<0&&!placing&&!adding&&!starting&&(P().cut||!!P().from&&!P().int&&!P().walls.some(w=>w.gap)&&!lay()[cur].closed);
 function cutTo(q){const L=lay(),e=L[cur].p[P().walls.length],l=Math.hypot(q.x-e.x,q.y-e.y);if(l<.1)return say('The line is already at that corner. Pick another one.',true);
-  held=null;entry='';run([{dir:Math.atan2(q.y-e.y,q.x-e.x)/rad},{len:Math.round(l*100)/100,calc:true}]);render()}
+  held=null;entry='';direct=!P().cut;const before=P().walls.length,ok=run([{dir:Math.atan2(q.y-e.y,q.x-e.x)/rad},{len:Math.round(l*(P().cut?100:1e4))/(P().cut?100:1e4),calc:true}]);
+  if(ok&&direct){const p=P(),T=lay()[cur],num=numberer(S.parts,lay());if(twin(p)){direct=false;sel=0;bowing=true;nudging=false;say(`${p.name} runs along the wall from corner ${num(cur,0)} to ${num(cur,1)}. Tap the arrow it curves toward.`)}
+    else if(T.closed&&!before){direct=false;sel=0;bowing=true;nudging=false;say(`${p.name} closed, ${T.area.toFixed(1)} sq ft. To curve that line, tap the arrow it curves toward. To leave it straight, tap Done.`)}}
+  direct=false;render()}
 function addPoint(p,i,d,quiet){ // a new corner partway along a wall
   const w=S.parts[p].walls[i];if(!quiet)snap();const rest=Math.round((w.len-d)*1e4)/1e4;w.len=d;S.parts[p].walls.splice(i+1,0,{len:rest,turn:0,...(w.calc&&{calc:true}),...(w.end&&{end:1})});S.parts[p].ids.splice(i+1,0,null);
   S.parts.forEach(q=>{if(q.from?.p==p&&q.from.c>i)q.from.c++});
@@ -621,9 +627,10 @@ let closedBy=null; // the walls that were added to close an area, so drawing on 
 const justClosed=()=>closedBy&&closedBy.id==S.id&&closedBy.i==cur&&JSON.stringify(P()?.walls)==closedBy.sig;
 function reopen(){const p=P();p.walls.splice(closedBy.n);p.ids=p.ids.slice(0,closedBy.n+1);p.ids[closedBy.n]??=null;closedBy=null}
 function comeBack(){
-  const L=lay(),p=P(),T=L[cur],n=p.walls.length;if(n<2||T.closed)return'';
+  const L=lay(),p=P(),T=L[cur],n=p.walls.length;if(n<2&&!direct||T.closed)return'';
   const root=i=>S.parts[i].from?root(S.parts[i].from.p):i,home=root(cur),rs=rings(L).filter(o=>o.i!=cur&&root(o.i)==home).map(o=>o.g),a=T.p[0],e=T.p[n],o=outline(rs,[]);
   const at=q=>o.E.some(([u,v])=>near(q,o.V[u])||near(q,o.V[v])||onEdge(q,o.V[u],o.V[v]));
+  if(n==1&&direct&&at(a)&&at(e)&&[.1,.3,.5,.7,.9].every(t=>at({x:a.x+(e.x-a.x)*t,y:a.y+(e.y-a.y)*t}))){p.walls.push({len:p.walls[0].len,turn:180,calc:true});return''}
   if(!at(a)||!at(e)||at({x:(T.p[n-1].x+e.x)/2,y:(T.p[n-1].y+e.y)/2}))return'';
   const O=outline(rs,[a,e]),A=O.id(a),B=O.id(e),ways=[around(O,B,A,false),around(O,B,A,true)].filter(Boolean).sort((v,w)=>sizeOf([...T.p,...v])-sizeOf([...T.p,...w])),way=ways[0];
   if(A==B||!way||sizeOf([...T.p,...way])<1)return'';
@@ -723,7 +730,7 @@ function arrow(h){
 const canBow=()=>sel>=0&&!ptWall&&!P().int&&!P().cut&&!P().walls[sel].gap;
 const bowText=()=>{const T=lay()[cur],b=T.bow[sel];return b?`Curved ${fmt(Math.abs(b))} ft deep, ${fmt(T.lens[sel])} ft along the curve${T.closed?`. ${T.area.toFixed(1)} sq ft`:''}.`:`Straight, ${fmt(P().walls[sel].len)} ft${T.closed?`. ${T.area.toFixed(1)} sq ft`:''}.`};
 function setBow(v){const T=lay(),p=P(),w=p.walls[sel],a=T[cur].p[sel],b=T[cur].p[sel+1],most=w.len*1.5;v=Math.max(-most,Math.min(most,Math.round(v*1e4)/1e4));
-  S.parts.forEach((q,i)=>q.walls.forEach((u,k)=>{const c=T[i].p[k],d=T[i].p[k+1];if(u.bow&&(near(a,c)&&near(b,d)||near(a,d)&&near(b,c)))delete u.bow}));
+  S.parts.forEach((q,i)=>q.walls.forEach((u,k)=>{if((twin(p)||twin(q))&&u!=w&&q!=p)return;const c=T[i].p[k],d=T[i].p[k+1];if(u.bow&&(near(a,c)&&near(b,d)||near(a,d)&&near(b,c)))delete u.bow}));
   if(Math.abs(v)>=.01)w.bow=v;if(sel==p.walls.length-1&&!T[cur].closed)w.end=1}
 function startBow(){if(!canBow())return;entry='';pend=held=null;bowing=true;nudging=false;say(`${lay()[cur].bow[sel]?bowText():'Curve this wall.'} Tap the arrow it curves toward.`);render()}
 function pushBow(h){const T=lay()[cur],side=Math.sin((h-T.hs[sel])*rad),now=T.bow[sel];if(Math.abs(side)<.5){say('That arrow runs along the wall. Tap one that points away from it.',true);return render()}
@@ -731,7 +738,7 @@ function pushBow(h){const T=lay()[cur],side=Math.sin((h-T.hs[sel])*rad),now=T.bo
   say(bowText());save();render()}
 function pick(p,i){prune();calm();cur=p;sel=i;pend=held=null;const num=numberer(S.parts,lay());say(P().int?'Changing an interior wall.':`Changing corner ${num(p,i)} to ${num(p,i+1)}.`);render()}
 function addArea(name,from,cut,kept){if(!kept)snap();S.parts.push({name:name.slice(0,40),from,first:0,walls:[],...(cut&&{cut:true}),...(cut&&trim&&{trim:true})});cur=S.parts.length-1;pend=held=null;calm();
-  say(cut?`${S.parts[cur].trim?'The cut':'Dividing line'} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Tap the corner it runs to, or use the arrows.`:from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow.`:`${name}. Enter a length and an arrow.`);save(true);render()}
+  say(cut?`${S.parts[cur].trim?'The cut':'Dividing line'} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Tap the corner it runs to, or use the arrows.`:from?`${name} starts at corner ${numberer(S.parts,lay())(from.p,from.c)}. Enter a length and an arrow, or tap the corner it runs to.`:`${name}. Enter a length and an arrow.`);save(true);render()}
 const wallEnd=far=>{const p=ptWall.p,n=S.parts[p].walls.length;return{p,c:far?(lay()[p].closed?(ptWall.i+1)%n:ptWall.i+1):ptWall.i}};
 function askPoint(p,i){if(lay()[p].bow[i])return say('That wall is curved, so pick one of its corners. To add a point, make it straight first.',true);const num=numberer(S.parts,lay());ptWall={p,i};entry='';if(S.parts[p].int){say('How far along this interior wall? Enter it, then tap Enter.');return render()}say(placing||starting?`To start at a corner, tap the corner. To start partway along this wall, enter the distance from corner ${num(p,i)} toward corner ${num(p,i+1)}.`:`How far from corner ${num(p,i)} toward corner ${num(p,i+1)}? Enter it, then tap Enter.`);render()}
 let yes=null;
@@ -822,7 +829,7 @@ function picture(W,H,o){
   const ring=(x,y,hw,hh)=>`<rect x="${f(x-hw-7)}" y="${f(y-hh-7)}" width="${f(2*hw+14)}" height="${f(2*hh+14)}" rx="6" stroke="${c.laser}" stroke-width="2" stroke-dasharray="5 5"/>`;
   const grab=(id,x,y,hw,hh)=>{const a=Math.max(hw+6,24),b=Math.max(hh+6,22);return`<rect class="mk" data-mark="${id}" x="${f(x-a)}" y="${f(y-b)}" width="${f(2*a)}" height="${f(2*b)}" fill="transparent"/>`};
   if(o.live){view={x:px=>(px-W/2-vx)/k+mx,y:py=>my-(py-(H-low)/2-vy)/k,k,fix:{k:k/z,mx,my,low}};namePos={}}
-  const ending=o.live&&ap.cut&&sel<0,seen=new Set(),shown=new Set(),at=q=>Math.round(q.x*10)+','+Math.round(q.y*10);
+  const ending=o.live&&mode=='walls'&&toCorner(),seen=new Set(),shown=new Set(),at=q=>Math.round(q.x*10)+','+Math.round(q.y*10);
   const uses={};L.forEach(T=>T.hs.forEach((_,i)=>{const q=[at(T.p[i]),at(T.p[i+1])].sort().join('|');uses[q]=(uses[q]||0)+1}));
   const dimSpots=[],numSpots=[],nums=[],clash=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r,segs=L.flatMap((T,i)=>!inView(i)?[]:T.hs.flatMap((_,k)=>S.parts[i].walls[k].gap?[]:[...along(T.p[k],T.p[k+1],T.bow[k]),T.p[k+1]].map((q,j,v)=>j&&[X(v[j-1].x),Y(v[j-1].y),X(q.x),Y(q.y)]).filter(Boolean)));
   const toSeg=(q,[a,b,c,d])=>{const l=(c-a)**2+(d-b)**2,t=l?Math.max(0,Math.min(1,((q.x-a)*(c-a)+(q.y-b)*(d-b))/l)):0;return Math.hypot(a+t*(c-a)-q.x,b+t*(d-b)-q.y)};
@@ -947,12 +954,13 @@ function hint(T,num){
   if(starting)return'Tap a corner or a wall, or a blank spot to start a new shape.'+(foc()===null?'':' Fit shows the other floors.');
   if(p.int)return n?'Keep going, or tap Done.':'Tap an arrow with no length to go all the way to the next wall.';
   if(startFrom)return'Pick one, then draw it. If the first wall heads into a finished area, it splits that area.';
-  if(!n)return p.from?'Tap a length, then an arrow.':p.at?'Tap a length, then an arrow.':cur?'Tap a length, then an arrow. It sits beside the house until you’re done.':'Start at a front corner. Tap a length, then an arrow.';
+  if(n==2&&twin(p)&&!T.closed)return'Tap this line and curve it to finish the shape, or tap Undo.';
+  if(!n)return p.from?'To draw straight to another corner, tap its red number.':p.at?'Tap a length, then an arrow.':cur?'Tap a length, then an arrow. It sits beside the house until you’re done.':'Start at a front corner. Tap a length, then an arrow.';
   if(T.closed&&p.plan?.gar&&!S.parts.some(q=>q!=p&&q.walls.length&&/garage|carport/i.test(q.name)))return`The ${p.plan.gar} is still part of this. Tap Split area to separate it.`;
   if(T.closed){const z=sizeRows().find(z=>z.flag&&sizeNowIn(z.n,p.name));if(z)return`${z.n} is ${offBy(z)}. Recheck a wall?`}
   if(T.closed)return justClosed()?'Not finished? Just keep drawing.':`${p.name} closes.`;
   if(p.walls.some(w=>w.gap))return'There’s a gap in this outline. To fill it, tap Start here, then a corner next to it.';
-  if(n<2)return'Tap a length and an arrow, or Enter to keep going straight.';
+  if(n<2)return p.from?'Tap a length and an arrow, or a red corner number to go straight there.':'Tap a length and an arrow, or Enter to keep going straight.';
   const ax=Math.abs(T.gx),ay=Math.abs(T.gy);
   if(!p.from&&n>3&&T.gap<=2){const b=[];if(ax>=.05)b.push(`${fmt(ax)} ft side to side`);if(ay>=.05)b.push(`${fmt(ay)} ft front to back`);if(!b.length)b.push('less than an inch');return smallMiss()&&!entry?`Off by ${b.join(' and ')}. Tap Close it to take that up in the longest wall, or recheck a wall.`:`Doesn’t close: off ${b.join(' and ')}. Recheck the walls that run ${ax>=.05&&ay>=.05?'both ways':ax>=.05?'side to side':'front to back'}.`}
   const c=closer(T),d=norm(c.h-T.h);
@@ -1453,10 +1461,11 @@ box.onclick=e=>{if(moved)return;
   if(rooming_()){if(drop)return placeMark(e);const m=markAt(e);if(JSON.stringify(m)!=JSON.stringify(msel))whole=nudging=false;msel=m;if(m){look(m.p);say(picked().what+'.')}return render()}
   let d=e.target.dataset||{};if(d.bow)return startBow();
   if(d.c!==undefined){let best=1e9;box.querySelectorAll('.tip,.spot').forEach(t=>{const b=t.getBoundingClientRect(),m=Math.hypot(b.x+b.width/2-e.clientX,b.y+b.height/2-e.clientY);if(m<best){best=m;d=t.dataset}})}
+  if(d.w!==undefined&&d.c===undefined){const b=spot(e),q={x:view.x(b.x),y:view.y(b.y)},L=lay();let best=1e9;for(const t of box.querySelectorAll('.hit')){const i=+t.dataset.p,k=+t.dataset.w,T=L[i],v=[...along(T.p[k],T.p[k+1],T.bow[k]),T.p[k+1]];let m=1e9;for(let j=1;j<v.length;j++){const a=v[j-1],z=v[j],dx=z.x-a.x,dy=z.y-a.y,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/l)):0;m=Math.min(m,Math.hypot(a.x+u*dx-q.x,a.y+u*dy-q.y))}if(i==cur)m-=.02;if(m<=best+1e-6){best=m;d=t.dataset}}}
   if(planPick!==null){if(d.plan)planCorner(+d.c);return}
   if(starting){const b=spot(e),q={x:view.x(b.x),y:view.y(b.y)};
     if(inner){if(d.c!==undefined)beginInner(+d.p,lay()[+d.p].p[+d.c]);else if(d.w!==undefined)askPoint(+d.p,+d.w);else{const i=areaAt(q);if(i<0)say('Tap a corner, a wall, or a spot inside an area.',true);else beginInner(i,tidySpot(q))}}
-    else if(d.c!==undefined)beginAt(+d.p,+d.c);else if(d.w!==undefined)askPoint(+d.p,+d.w);else freeStart(q)}else if(placing){if(d.c!==undefined)addArea(placing,{p:+d.p,c:+d.c},cutting);else if(d.w!==undefined)askPoint(+d.p,+d.w)}else if(P().cut&&sel<0){if(d.c!==undefined)cutTo(lay()[+d.p].p[+d.c])}else if(d.w!==undefined)pick(+d.p,+d.w);else if(!ptWall&&!adding&&!startFrom&&(lay()[cur].closed||!P().walls.length||shape!==null)){const b=spot(e),i=shapeAt({x:view.x(b.x),y:view.y(b.y)});if(i>=0)pickShape(i);else if(shape!==null){calm();say('Nothing selected.');render()}}};
+    else if(d.c!==undefined)beginAt(+d.p,+d.c);else if(d.w!==undefined)askPoint(+d.p,+d.w);else freeStart(q)}else if(placing){if(d.c!==undefined)addArea(placing,{p:+d.p,c:+d.c},cutting);else if(d.w!==undefined)askPoint(+d.p,+d.w)}else if(toCorner()&&(P().cut||d.c!==undefined)){if(d.c!==undefined)cutTo(lay()[+d.p].p[+d.c])}else if(d.w!==undefined)pick(+d.p,+d.w);else if(!ptWall&&!adding&&!startFrom&&(lay()[cur].closed||!P().walls.length||shape!==null)){const b=spot(e),i=shapeAt({x:view.x(b.x),y:view.y(b.y)});if(i>=0)pickShape(i);else if(shape!==null){calm();say('Nothing selected.');render()}}};
 $('plans').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(g===undefined)return;if(g=='x'){calm();say('');return render()}if(g=='h'){S.hidePlan=!S.hidePlan;save(true);return render()}startPlan(+g)};
 $('shdel').onclick=()=>askDrop(shape);$('shname').onclick=()=>askName(shape);$('shline').onclick=lineUp;$('shin').onclick=()=>askThick(shape);
 $('thickcancel').onclick=()=>$('askthick').close();$('askthick').onclose=()=>{thickOf=null};
@@ -1483,7 +1492,9 @@ function splitBetween(a,b,name){ // true if it worked; one undo step
   calm();pend=held=null;const before=state(),kept=past.slice(),later=future;
   addArea(name||'New area',{p:A.p,c:A.c},true,true);
   const ok=run([{dir:Math.atan2(B.q.y-A.q.y,B.q.x-A.q.x)/rad},{len:Math.round(Math.hypot(B.q.x-A.q.x,B.q.y-A.q.y)*100)/100,calc:true}]);
-  if(!ok||!swap){restore(before);past=kept;future=later;calm();save();return no(`A line from corner ${a} to corner ${b} doesn’t split an area.`)}
+  if(!ok||!swap){restore(before);past=kept;future=later;calm();
+    if(name&&rootOf(A.p)==rootOf(B.p)){past=[...kept,before];addArea(name,{p:A.p,c:A.c},false,true);cutTo(B.q);if(lay()[cur].closed||twin(P())){past=[...kept,before];save();return true}restore(before);past=kept;future=later;calm()}
+    save();return no(`A line from corner ${a} to corner ${b} doesn’t split an area.`)}
   past=[...kept,before];save();return true;
 }
 const title=t=>{t=t.replace(/[.,!?]+$/,'').trim();return t[0].toUpperCase()+t.slice(1,40)};
