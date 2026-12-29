@@ -175,7 +175,7 @@ window.claude={use:async n=>{
     let awake=null;navigator.wakeLock?.request('screen').then(l=>{if(loaded||!ready)l.release();else awake=l}).catch(()=>{});
     const over=()=>{clearTimeout(stall);awake?.release().catch(()=>{});awake=null},ok=()=>{loaded=true;over();yes()},no=e=>{over();nope(e)};
     note('Getting speech ready. Keep this screen on.',true);moving();
-    W=new Worker('stt/worker.js',{type:'module'});W.onerror=e=>{no(Error(e.message||'worker'));ready=null};
+    W=new Worker('stt/worker.js',{type:'module'});W.onerror=e=>{no(Error(e.message||'its files aren’t all saved on this tablet. Connect to Wi-Fi, close and reopen AppraisalBoy, then try again.'));ready=null};
     W.onmessage=({data:d})=>{
       if(d.t=='load'){if(!loaded){moving();note(d.mb<63?`Getting speech ready: ${d.mb} of 63 MB. Keep this screen on.`:'Download done. Starting it up…',true)}}
       else if(d.t=='ready')ok();
@@ -203,7 +203,18 @@ window.claude={use:async n=>{
   function hsEnd(reason){hsClose();end(reason)}
   const useHeadset=()=>{try{return localStorage.getItem('sketch-headset')=='true'}catch{return false}};
   let hs=false;
-  window.headsetPrep=()=>engine().then(()=>{if(!want)note('Headset speech is ready. Connect the headset and tap Speak.',true)},e=>note('Speech couldn’t get ready: '+e.message,true,true));
+  /* Makes sure every speech file is stored, so the headset works at a house with no signal. Says so under the headset box. */
+  async function sttCheck(){
+    if(!useHeadset()||!('serviceWorker'in navigator)||!window.caches)return;await navigator.serviceWorker.ready;
+    const u=p=>new URL('stt/'+p,location.href).href,A='m/onnx-community/moonshine-base-ONNX/',V='m/onnx-community/silero-vad/',
+      src=(await(await fetch(u('worker.js'))).text()).match(/from'(https?:[^']+)'/)?.[1],
+      big=[src,...['config.json','generation_config.json','preprocessor_config.json','tokenizer.json','tokenizer_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'].map(f=>u(A+f)),...['config.json','onnx/model_quantized.onnx'].map(f=>u(V+f)),...['.mjs','.wasm'].map(x=>u('ort-wasm-simd-threaded.asyncify'+x))].filter(Boolean),
+      gone=async()=>{const v=[];for(const x of[...big,u('worker.js'),u('tap.js')])if(!await caches.match(x))v.push(x);return v};
+    let g=await gone();if(g.length){if(!ready&&!want)note('Saving speech to this tablet. Keep this screen on.');const c=await caches.open('stt-1');for(const x of g)if(big.includes(x))await c.add(x);g=(await gone()).filter(x=>big.includes(x))}
+    if(g.length)throw 0;if(!want&&!cap)note('Headset speech is saved on this tablet, so it works without Wi-Fi. Tap Speak to start it.')}
+  const sttTry=()=>sttCheck().catch(()=>{if(!want&&!cap)note('Part of headset speech isn’t saved on this tablet. Connect to Wi-Fi and reopen AppraisalBoy before you go.',true,true)});
+  setTimeout(sttTry,2500);
+  window.headsetPrep=()=>engine().then(()=>{if(!want)note('Headset speech is ready. Connect the headset and tap Speak.',true);setTimeout(sttTry,6000)},e=>note('Speech couldn’t get ready: '+e.message,true,true));
   return{start:()=>new Promise(ok=>{if(want)return ok();hs=useHeadset();if(hs){want=true;on.s({state:'starting'});
       return hsStart().then(ok,e=>{hsClose();end(e.name=='NotAllowedError'?'not_granted':'upstream_error');note(e.name=='NoHeadset'?'No headset found. Connect it to this tablet and tap Speak again, or uncheck this box.':e.name=='NotAllowedError'?'The microphone is blocked for this page.':'The headset option couldn’t start: '+e.message,true,true);ok()})}
     if(want)return ok();want=true;fails=0;on.s({state:'starting'});go(ok)}),

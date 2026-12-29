@@ -30,3 +30,5 @@ What comes back from an inspection:
 - `ext` is outside problems he saw himself. "Known problems" is only what the owner said.
 - `ffl` (interior floors, 2.6) choices are Hardwood, Laminate, Vinyl plank, Vinyl, Carpet, Tile and Other. The buttons for Hardwood and Vinyl plank read Wood and LVP. Pre-fill any other floor by name in `c`, like `["Tile","Concrete"]`; the app shows it as Other with the name filled in. `fbf` (bath floors) also has Vinyl plank.
 - `count` for Kitchen, Bath and 1/2 Bath also sets how many of each are on the photo list.
+
+`sw.js` must keep `stt/worker.js` and `stt/tap.js` in FILES. Without them each update erases the headset's speech files, and voice notes fail offline with the error "worker". If you build `sw.js` from a template elsewhere, change the template too.
