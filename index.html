@@ -129,7 +129,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes and list</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="new">New sketch</button></div><div class="acts" style="margin-top:10px"><button class="line" id="openjob">Load job file</button><button class="line" id="pastejob">Paste job</button><input type="file" id="jobfile" hidden></div><p id="saved"></p><div id="trash"></div><div class="acts" id="danger"><button class="line" id="remove">Delete this job</button></div></div>
-<div><h2>Using the laser</h2><p>Turn the laser on and press its right arrow (+) to turn on its Bluetooth. Tap Laser and pick it from the list. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>If something’s in the way, measure the wall in pieces: shoot, tap the arrow, shoot the rest, tap the same arrow. The pieces add up to one wall. Tap Enter in between to make two walls.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p></div>
+<div><h2>Using the laser</h2><p>Turn the laser on, tap Laser and pick it from the list. On a Bosch, press its right arrow (+) first to turn on Bluetooth. A Leica DISTO’s is already on, but check that Autosend is on in its Bluetooth settings. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>If something’s in the way, measure the wall in pieces: shoot, tap the arrow, shoot the rest, tap the same arrow. The pieces add up to one wall. Tap Enter in between to make two walls.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p><p>If the laser connects but no readings show up, tap this and paste the result to Claude.</p><div class="acts"><button class="line" id="lasercopy">Copy laser details</button><button class="line" id="laserunit">Check units again</button></div></div>
 <div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>Measured a floor from the inside? Tap inside it, then Measured inside. It adds the wall thickness and keeps your numbers.</p><p>Tap inside a shape to select all of it. Then drag it, tap an arrow, or delete it.</p><p>By keypad: 20 and an arrow, then 24 and the same arrow, makes one 44 ft wall. 28 and an arrow, then 4.2 and the opposite arrow, makes 23.8. Tap Enter in between to make two.</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms and List, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between them. “Go to list” opens the checklist.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
@@ -1652,7 +1652,7 @@ use('db').then(async d=>{if(!d){$('saved').textContent='Sketches are saved on th
 </script>
 
 <script>
-/* Bosch GLM400C over Bluetooth. Message layout worked out from public notes and test readings, not from Bosch. */
+/* Bosch GLM400C and Leica DISTO over Bluetooth. Message layout worked out from public notes and test readings, not from Bosch. */
 const LASER='02a6c0d0-0451-4000-b000-fb3210111989',LASER_CH='02a6c0d1-0451-4000-b000-fb3210111989';
 function crc8(b){let c=0xAA;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c&128?((c<<1)^0xA6)&255:(c<<1)&255}return c}
 /* {feet} for a finished reading, {mode:1} for a reading in a mode that isn't a plain length, or null. */
@@ -1662,17 +1662,44 @@ function decodeLaser(b){
   if(!Number.isFinite(m)||m<=0||m>250)return null;
   return b[3]==0x06||b[3]==0x0A?{feet:m*3.280839895}:{mode:1}; // 06 single length, 0A continuous
 }
+/* Leica DISTO. Newer ones (X and D5) put a reading in 010d: distance as a little-endian float, then tilt, direction and at byte 12 a unit code. Older ones use 0101 with the unit in 0102.
+   Notes differ on whether the distance is always metres or follows the laser's screen, so the first reading in each unit is checked against the screen and remembered. */
+const DIS=n=>`3ab1${n}-f831-4395-b29d-570977d5bf94`,LEICA=DIS('0100'),LEICA_WAYS=[3.280839895,1,1/12];
+function decodeLeica(b){if(b.length<4)return null;const d=new DataView(b.buffer,b.byteOffset,b.length),v=d.getFloat32(0,true);if(!Number.isFinite(v)||v<.02||v>10000)return null;return{v,unit:b.length>=14?String(d.getUint16(12,true)):'old'}}
 {
 const btn=document.getElementById('laser'),tell=(m,b)=>window.laserSay(m,b);let dev=null,on=false,busy=false,again=null,tries=0,all=false;
 const show=t=>{btn.textContent=t;btn.classList.toggle('on',on);document.body.classList.toggle('laser',on)};
 const got=e=>{const v=e.target.value,r=decodeLaser(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(!r)return;if(r.mode)tell('The laser is in another mode. Press Func and pick length.',true);else window.laserReading(r.feet)};
+/* ---- what the laser sent lately, for Copy laser details ---- */
+const log=[],jot=t=>{log.push(new Date().toTimeString().slice(0,8)+' '+t);if(log.length>60)log.splice(12,1)},hex=v=>[...new Uint8Array(v.buffer,v.byteOffset,v.byteLength)].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+const ask=document.createElement('dialog');ask.innerHTML='<h2>Check the first reading</h2><p>Which one matches the number on the laser’s screen?</p><div class="acts" style="flex-direction:column;align-items:stretch"></div>';ask.id='laserask';document.body.append(ask);
+const wayOf=u=>{try{const k=localStorage.getItem('leica-unit-'+u);return k===null?null:+k}catch{return null}};
+const ftIn=x=>{let i=Math.round(x*12*16)/16;const f=Math.floor(i/12);i=Math.round((i-f*12)*100)/100;return`${f}′ ${i}″`};
+let since=0,asked=null,last=0,wait=null;
+function reading(r){if(Date.now()-since<400)return;const k=wayOf(r.unit);if(k!==null&&LEICA_WAYS[k])return window.laserReading(r.v*LEICA_WAYS[k]);
+  asked=r;const box=ask.querySelector('.acts');box.textContent='';LEICA_WAYS.forEach((m,i)=>{const b=document.createElement('button');b.className='line';b.textContent=`${(r.v*m).toFixed(2)} ft (${ftIn(r.v*m)})`;b.onclick=()=>{try{localStorage.setItem('leica-unit-'+r.unit,i)}catch{}jot(`unit ${r.unit} is x${m}`);ask.close();window.laserReading(asked.v*m)};box.append(b)});
+  const n=document.createElement('button');n.className='plain';n.textContent='None of these';n.onclick=()=>{ask.close();tell('That reading wasn’t used. Scroll down to Using the laser, tap Copy laser details, and paste it to Claude.',true)};box.append(n);if(!ask.open)ask.showModal()}
+async function linkLeica(s){
+  const chars=await s.getCharacteristics(),by=n=>chars.find(c=>c.uuid==DIS(n));jot('parts '+chars.map(c=>c.uuid.slice(4,8)).join(' '));
+  const on1=async(n,f)=>{const c=by(n);if(!c||!(c.properties.notify||c.properties.indicate))return false;c.oncharacteristicvaluechanged=e=>{jot(n+' '+hex(e.target.value));f?.(new Uint8Array(e.target.value.buffer,e.target.value.byteOffset,e.target.value.byteLength))};await c.startNotifications();return true};
+  since=Date.now();
+  const a=await on1('010d',b=>{last=Date.now();clearTimeout(wait);const r=decodeLeica(b);if(r)reading(r)});
+  const z=await on1('0101',b=>{const r=decodeLeica(b.subarray(0,4));if(!r||Date.now()-last<400)return;clearTimeout(wait);wait=setTimeout(()=>reading(r),a?300:0)});
+  if(!a&&!z)throw Error('no distance');
+  for(const n of['0121','0122'])try{await on1(n)}catch(e){jot(n+' '+e.message)}
+  const c=by('0120');if(c)try{const v=new TextEncoder().encode('raiseEvent 300\r\n');await(c.properties.write?c.writeValueWithResponse(v):c.writeValueWithoutResponse(v))}catch(e){jot('0120 '+e.message)} // tells an X-series laser that an app is listening
+  since=Date.now();on=true;tries=0;show('Laser on');
+}
 async function link(){
-  const g=await dev.gatt.connect(),c=await(await g.getPrimaryService(LASER)).getCharacteristic(LASER_CH);
+  const g=await dev.gatt.connect();let bosch=null;
+  if(dev.kind!='leica')try{bosch=await g.getPrimaryService(LASER)}catch(e){if(e.name!='NotFoundError'||dev.kind)throw e}
+  if(!bosch){const s=await g.getPrimaryService(LEICA);dev.kind='leica';return linkLeica(s)}
+  dev.kind='bosch';const c=await bosch.getCharacteristic(LASER_CH);
   c.oncharacteristicvaluechanged=got;await c.startNotifications();await c.writeValueWithResponse(Uint8Array.from([0xC0,0x55,0x02,0x01,0x00,0x1A]));
   on=true;tries=0;show('Laser on');
 }
 const sleep=t=>new Promise(r=>setTimeout(r,t));
-async function connect(){let err;for(let i=0;i<3;i++){try{return await link()}catch(e){err=e;dev.gatt.disconnect();await sleep(700)}}throw err}
+async function connect(){let err;for(let i=0;i<(dev.kind=='leica'?5:3);i++){try{return await link()}catch(e){err=e;jot('connect '+e.name+' '+e.message);dev.gatt.disconnect();await sleep(dev.kind=='leica'?1500:700)}}throw err}
 function lost(){if(busy)return;if(on)tell('The laser disconnected. Turn it back on and it should reconnect.',true);on=false;show('Reconnecting…');retry()}
 function retry(){clearTimeout(again);if(!dev||on)return;if(++tries>150){show('Laser');return}
   again=setTimeout(async()=>{if(document.hidden)return retry();busy=true;try{await link();tell('The laser is connected again.')}catch{}busy=false;if(!on)retry()},4000)}
@@ -1682,13 +1709,15 @@ btn.onclick=async()=>{
   if(on)return tell('The laser is connected. Shoot a wall, then tap an arrow.');
   if(busy)return;clearTimeout(again);busy=true;
   try{
-    const d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[LASER]}:{filters:[{services:[LASER]},{namePrefix:'Bosch'},{namePrefix:'GLM'}],optionalServices:[LASER]});all=false;use(d);show('Connecting…');tell('Connecting to the laser…');await connect();tell('Laser connected. Shoot a wall, then tap an arrow.');
+    const d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[LASER,LEICA]}:{filters:[{services:[LASER]},{services:[LEICA]},{namePrefix:'Bosch'},{namePrefix:'GLM'},{namePrefix:'DISTO'},{namePrefix:'Leica'}],optionalServices:[LASER,LEICA]});all=false;use(d);jot('picked '+d.name);show('Connecting…');tell('Connecting to the laser. If the tablet asks to pair, tap Pair.');await connect();tell('Laser connected. Shoot a wall, then tap an arrow.');
   }catch(e){const none=e.name=='NotFoundError'&&!/adapter|disabled/i.test(e.message);all=none&&!all;show(all?'Show all':'Laser');
-    if(none)tell(all?'Laser not listed? Press the right arrow on it so its Bluetooth symbol changes. Then tap Show all to list every device nearby.':'No laser picked.');
+    if(none)tell(all?'Laser not listed? Make sure its Bluetooth is on and no other app or phone is using it. Then tap Show all to list every device nearby.':'No laser picked.');
     else tell(e.name=='NotFoundError'?'Bluetooth is off on this device.':'Couldn’t connect to the laser. Turn it off and on, then tap Laser again.',true)}
   busy=false;
 };
 if(!navigator.bluetooth)btn.hidden=true;
+document.getElementById('laserunit').onclick=()=>{try{for(const k of Object.keys(localStorage))if(k.startsWith('leica-unit-'))localStorage.removeItem(k)}catch{}tell('The next Leica reading will ask you to check it against the laser’s screen.');window.scrollTo(0,0)};
+document.getElementById('lasercopy').onclick=async e=>{const t='AppraisalBoy laser details\n'+(log.join('\n')||'Nothing yet. Connect the laser and take a shot first.');try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch{e.target.textContent='This browser wouldn’t copy it'}setTimeout(()=>e.target.textContent='Copy laser details',2500)};
 }
 </script>
 </body></html>
