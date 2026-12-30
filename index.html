@@ -1679,14 +1679,14 @@ let since=0,asked=null,last=0,wait=null;
 function reading(r){if(Date.now()-since<400)return;const k=wayOf(r.unit);if(k!==null&&LEICA_WAYS[k])return window.laserReading(r.v*LEICA_WAYS[k]);
   asked=r;const box=ask.querySelector('.acts');box.textContent='';LEICA_WAYS.forEach((m,i)=>{const b=document.createElement('button');b.className='line';b.textContent=`${(r.v*m).toFixed(2)} ft (${ftIn(r.v*m)})`;b.onclick=()=>{try{localStorage.setItem('leica-unit-'+r.unit,i)}catch{}jot(`unit ${r.unit} is x${m}`);ask.close();window.laserReading(asked.v*m)};box.append(b)});
   const n=document.createElement('button');n.className='plain';n.textContent='None of these';n.onclick=()=>{ask.close();tell('That reading wasn’t used. Scroll down to Using the laser, tap Copy laser details, and paste it to Claude.',true)};box.append(n);if(!ask.open)ask.showModal()}
-let tell300=null,poll=0;
+let tell300=null,poll=0,lastShot=null; // each packet ends in a shot count, so a repeat of the last one is the laser re-sending it after it wakes
 async function linkLeica(s){
   const mine=++poll,chars=await s.getCharacteristics(),id=c=>c.uuid.slice(4,8),by=n=>chars.find(c=>c.uuid==DIS(n)),P=c=>['read','write','writeWithoutResponse','notify','indicate'].filter(k=>c.properties[k]).map(k=>k=='writeWithoutResponse'?'w':k[0]).join('');
   jot('parts '+chars.map(c=>id(c)+(P(c)?':'+P(c):'')).join(' '));
   const seen={},bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength),on1=async(n,f)=>{const c=by(n);if(!c||!(c.properties.notify||c.properties.indicate))return false;c.oncharacteristicvaluechanged=e=>{const v=e.target.value;if(n=='010d'||(seen[n]=(seen[n]||0)+1)<=4)jot(n+' '+hex(v));f?.(bytes(v))};await c.startNotifications();return true};
   /* A reading is one laser shot: the distance, or the count at the end of the packet, is different from the last one. */
   const sig=b=>[...b.subarray(0,4),...b.subarray(16)].join();let pushed=false,polling=false,was=null;
-  const take=b=>{was=sig(b);last=Date.now();clearTimeout(wait);const r=decodeLeica(b);if(r)reading(r)};
+  const take=b=>{was=sig(b);if(was===lastShot)return;lastShot=was;last=Date.now();clearTimeout(wait);const r=decodeLeica(b);if(r)reading(r)};
   since=Date.now();
   const a=await on1('010d',b=>{pushed=true;if(polling){const k=sig(b);if(k==was&&Date.now()-last<1500)return}take(b)});
   const z=await on1('0101',b=>{const r=decodeLeica(b.subarray(0,4));if(!r||Date.now()-last<400)return;clearTimeout(wait);wait=setTimeout(()=>reading(r),a?300:0)});
