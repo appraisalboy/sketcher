@@ -37,6 +37,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #entry.empty{font-size:17px;font-weight:500;color:#5d5635}
 #mic{padding:0 16px;height:52px;background:var(--on);color:var(--tape);font-weight:700}
 #laser{padding:0 14px;height:52px;background:#fff;color:var(--on);border:2px solid var(--on);font-weight:700}#laser.on{background:#176b2c;color:#fff;border-color:#176b2c}.notes #laser{order:2}
+#tiltbar{display:flex;gap:8px;margin:6px 0}#tiltbar button{flex:1;min-height:52px;padding:0 8px;background:#fff;color:var(--on);border:2px solid var(--on);border-radius:8px;font-weight:700;font-size:18px}#tiltbar button[aria-pressed=true]{background:var(--on);color:#fff}
 #mic.live{background:#b80d1a;color:#fff}
 .keys{display:grid;grid-template-columns:repeat(3,1fr) repeat(3,1fr) 1.25fr;gap:6px}.keys>:nth-child(7n+4){margin-left:5px}.keys>:nth-child(7n){margin-left:5px}
 .keys button,.keys select{height:50px;width:auto;font-size:24px;font-weight:700;background:var(--key);color:var(--on);padding:0;border:0;border-radius:8px;text-align:center}.keys select{font-size:18px;text-align-last:center;color-scheme:light;appearance:none}.keys .side{font-size:17px}.keys svg{width:26px;height:26px;display:block;margin:auto;fill:currentColor}
@@ -110,6 +111,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
 <div class="side"><section class="pad" aria-label="Enter walls">
 <div class="entry"><div id="entry" class="empty"></div><input id="note" hidden aria-label="Type a note" placeholder="Or type a note" autocomplete="off" maxlength="2000"><button id="laser">Laser</button><button id="mic" hidden>Speak</button></div>
+<div id="tiltbar" hidden><button data-tilt="level"></button><button data-tilt="straight"></button></div>
 <div id="wk"><div class="keys" id="keys"></div>
 <div class="row" id="acts1"><span class="two"><button class="line solid" id="add">Add area</button><button class="line solid" id="split">Split area</button><button class="line solid" id="trim">Remove part</button><button class="line solid" id="start">Start here</button><button class="line solid" id="inner">Interior wall</button><button class="line solid" id="idone" hidden>Done</button><button class="line solid" id="shdel" hidden>Delete shape</button><button class="line solid" id="shname" hidden>Rename</button><button class="line solid" id="shline" hidden>Line up floors</button><button class="line solid" id="shin" hidden>Measured inside</button></span><span><button class="plain" id="swap" hidden>Swap names</button><button class="plain" id="wside" hidden></button><button class="plain" id="unbow" hidden>Make it straight</button><button class="plain" id="point" hidden>Add point</button><button class="plain" id="close" hidden>Close it</button><button class="plain" id="del" hidden>Delete wall</button><button class="plain" id="cancel" hidden>Cancel</button></span></div>
 <div class="chips" id="chips" hidden></div><div class="chips" id="plans" hidden></div></div>
@@ -129,7 +131,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes and list</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="new">New sketch</button></div><div class="acts" style="margin-top:10px"><button class="line" id="openjob">Load job file</button><button class="line" id="pastejob">Paste job</button><input type="file" id="jobfile" hidden></div><p id="saved"></p><div id="trash"></div><div class="acts" id="danger"><button class="line" id="remove">Delete this job</button></div></div>
-<div><h2>Using the laser</h2><p>Turn the laser on, tap Laser and pick it from the list. On a Bosch, press its right arrow (+) first to turn on Bluetooth. A Leica DISTO’s is already on, but check that Autosend is on in its Bluetooth settings. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>If something’s in the way, measure the wall in pieces: shoot, tap the arrow, shoot the rest, tap the same arrow. The pieces add up to one wall. Tap Enter in between to make two walls.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p><p>If the laser connects but no readings show up, tap this and paste the result to Claude.</p><div class="acts"><button class="line" id="lasercopy">Copy laser details</button><button class="line" id="lasertest">Test the Leica</button><button class="line" id="laserunit">Check units again</button></div></div>
+<div><h2>Using the laser</h2><p>Turn the laser on, tap Laser and pick it from the list. On a Bosch, press its right arrow (+) first to turn on Bluetooth. A Leica DISTO’s is already on. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>With a Leica, shoot steep walls in plain distance mode. When a shot is tilted 3° or more, pick Level or Straight. Heights on the List always use the straight distance.</p><p>If something’s in the way, measure the wall in pieces: shoot, tap the arrow, shoot the rest, tap the same arrow. The pieces add up to one wall. Tap Enter in between to make two walls.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p><p>If the laser connects but no readings show up, tap this and paste the result to Claude.</p><div class="acts"><button class="line" id="lasercopy">Copy laser details</button><button class="line" id="lasertest">Test the Leica</button><button class="line" id="laserunit">Check units again</button></div></div>
 <div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>Measured a floor from the inside? Tap inside it, then Measured inside. It adds the wall thickness and keeps your numbers.</p><p>Tap inside a shape to select all of it. Then drag it, tap an arrow, or delete it.</p><p>By keypad: 20 and an arrow, then 24 and the same arrow, makes one 44 ft wall. 28 and an arrow, then 4.2 and the opposite arrow, makes 23.8. Tap Enter in between to make two.</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms and List, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between them. “Go to list” opens the checklist.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
@@ -1296,7 +1298,7 @@ function renderNotes(){
   mic();
 }
 function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':rooming_()||mode=='list'?'Speak a note':'Speak'}
-function render(){
+function render(){tiltBar();
   const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
   $('entry').textContent=entry||(shape!==null?`${S.parts[shape].name} selected`:bowing?(T.bow[sel]?`Curve is ${fmt(Math.abs(T.bow[sel]))} ft deep`:'How deep is the curve?'):sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing||starting?'Pick a corner':startFrom?'Pick what starts here':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?(p.int?'Interior wall':p.name)+', in feet':'First wall, in feet'):T.closed?'Outline closed':p.int?'Next interior wall':'Next wall');
   $('entry').classList.toggle('empty',!entry);
@@ -1586,20 +1588,32 @@ async function sendOut(){
   try{await navigator.clipboard.writeText(t);S.sent=Date.now();save(true);say('Copied. Paste it in the chat with Claude.')}catch{say('This browser wouldn’t send or copy it.',true)}
 };
 let shotBy=false; // the number in the box came from the laser
-window.laserReading=feet=>{
+/* A shot tilted 3 to 75 degrees offers its level distance beside the straight one. Steeper than that is a ceiling or a floor. */
+window.tiltOffer=null;
+function tiltOf(feet,t){if(!Number.isFinite(t))return null;const a=Math.asin(Math.min(1,Math.abs(Math.sin(t))))*180/Math.PI;return a>=3&&a<=75?{deg:Math.round(a),level:feet*Math.abs(Math.cos(t))}:null}
+function tiltBar(){const o=window.tiltOffer,b=$('tiltbar');if(!b)return;if(!o||!entry||!shotBy||mode=='list'||mode=='notes'||rooming_()){window.tiltOffer=null;b.hidden=true;return}
+  b.hidden=false;for(const[k,w]of[['level','Level'],['straight','Straight']]){const x=b.querySelector(`[data-tilt=${k}]`);x.textContent=`${w} ${o[k]}`;x.setAttribute('aria-pressed',String(!o.wait&&entry==o[k]))}}
+function useTilt(k){const o=window.tiltOffer;if(!o)return;entry=o[k];
+  if(o.wait&&pend!==null){window.tiltOffer=null;if(run([{len:Number(o[k])}]))entry=''}
+  else{o.wait=false;say(`${k=='level'?'Level':'Straight'} distance: ${o[k]} ft. ${ptWall||sel>=0&&!bowing?'Tap Enter to use it.':bowing?'Tap the arrow it curves toward.':'Tap an arrow.'}`)}
+  render()}
+$('tiltbar').onclick=e=>{const k=e.target.closest('button')?.dataset.tilt;if(k)useTilt(k)};
+window.laserReading=(feet,t)=>{
+  window.tiltOffer=null;const tl=tiltOf(feet,t);
   if(mode=='list')return window.listLaser(feet);
   if(rooming_())return say(`Laser: ${feet.toFixed(2)} ft. Tap Walls to draw with it.`);
-  if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft`,Date.now(),'laser');return render()}
-  if(ptWall){entry=fmt(Math.round(feet*100)/100);shotBy=true;say(`Laser: ${entry} ft. Tap Enter to put the point there.`);return render()}
+  if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft${tl?` (level ${tl.level.toFixed(2)} ft, tilted ${tl.deg}°)`:''}`,Date.now(),'laser');return render()}
+  if(ptWall){entry=fmt(Math.round(feet*100)/100);shotBy=true;if(tl){window.tiltOffer={straight:entry,level:fmt(Math.round(tl.level*100)/100)};say(`Tilted ${tl.deg}°. Pick level or straight, then tap Enter.`)}else say(`Laser: ${entry} ft. Tap Enter to put the point there.`);return render()}
   if(placing||adding||starting)return say(`Laser: ${feet.toFixed(2)} ft, not used yet. Finish picking where to start, then shoot again.`,true);
   const step=Number($('round').value),v=Math.round(feet/step)*step;
   if(v<=0)return say('That reading is too short to draw.',true);
   if(sel<0&&lay()[cur].closed&&!justClosed())return say(`Laser: ${feet.toFixed(2)} ft, not used because ${P().name} is already closed. Tap Add area, New sketch, or a wall to change it.`,true);
   entry=fmt(v);held=null;shotBy=true;
+  if(tl){window.tiltOffer={straight:entry,level:fmt(Math.round(tl.level/step)*step),wait:sel<0&&!bowing&&pend!==null};say(`Tilted ${tl.deg}°. Pick level or straight${window.tiltOffer.wait?' to draw the wall':''}.`,true);return render()}
   if(bowing)say(`Laser: ${entry} ft. Tap the arrow it curves toward.`);
   else if(sel>=0)say(`Laser: ${entry} ft. Tap Enter to change the wall.`);
   else if(pend!==null){if(run([{len:Math.round(v*100)/100}]))entry=''}
-  else say(`Laser: ${entry} ft. Tap an arrow.`);
+  else say(`Laser: ${entry} ft. Tap an arrow.${t===null?' (No tilt sent.)':''}`);
   render()};
 window.laserSay=(m,b)=>say(m,b);
 try{$('round').value=localStorage.getItem('laser-round')||'0.1'}catch{}
@@ -1618,6 +1632,7 @@ function heard(text){
     else addNote(text,start,'spoken');
     return render();
   }
+  if(window.tiltOffer&&/^use (the )?(level|straight)( one| distance)?$/.test(cmd))return useTilt(/level/.test(cmd)?'level':'straight');
   if(/^(line (it |that )?up|lined? up|pop( point)?)$/.test(cmd)){if(pend===null){say('Say a direction first, then “line it up.”',true);beep(false)}else{entry='';if(popIx<0)popIx=0;if(!takePop()){popIx=-1;say('Nothing drawn that way to line up with.',true);beep(false)}}return render()}
   if(cmd=='redo'){beep(redo());return render()}
   const ad=text.toLowerCase().replace(/[.,]/g,' ').trim().match(/^add (?:an? |the )?(.+?)(?: (?:at|from|on|to|starting at|starting from))? (?:the )?corner (?:number )?(.+)$/);
@@ -1665,7 +1680,7 @@ function decodeLaser(b){
 /* Leica DISTO. Newer ones (X and D5) put a reading in 010d: distance as a little-endian float, then tilt, direction and at byte 12 a unit code. Older ones use 0101 with the unit in 0102.
    Notes differ on whether the distance is always metres or follows the laser's screen, so the first reading in each unit is checked against the screen and remembered. */
 const DIS=n=>`3ab1${n}-f831-4395-b29d-570977d5bf94`,LEICA=DIS('0100'),LEICA_WAYS=[3.280839895,1,1/12];
-function decodeLeica(b){if(b.length<4)return null;const d=new DataView(b.buffer,b.byteOffset,b.length),v=d.getFloat32(0,true);if(!Number.isFinite(v)||v<.02||v>10000)return null;return{v,unit:b.length>=14?String(d.getUint16(12,true)):'old'}}
+function decodeLeica(b){if(b.length<4)return null;const d=new DataView(b.buffer,b.byteOffset,b.length),v=d.getFloat32(0,true);if(!Number.isFinite(v)||v<.02||v>10000)return null;const t=b.length>=14?d.getFloat32(4,true):undefined;return{v,unit:b.length>=14?String(d.getUint16(12,true)):'old',tilt:t===undefined?t:Number.isFinite(t)?t:null}} // tilt in radians, null when the laser didn't send one
 {
 const btn=document.getElementById('laser'),tell=(m,b)=>window.laserSay(m,b);let dev=null,on=false,busy=false,again=null,tries=0,all=false;
 const show=t=>{btn.textContent=t;btn.classList.toggle('on',on);document.body.classList.toggle('laser',on)};
@@ -1676,8 +1691,8 @@ const ask=document.createElement('dialog');ask.innerHTML='<h2>Check the first re
 const wayOf=u=>{try{const k=localStorage.getItem('leica-unit-'+u);return k===null?null:+k}catch{return null}};
 const ftIn=x=>{let i=Math.round(x*12*16)/16;const f=Math.floor(i/12);i=Math.round((i-f*12)*100)/100;return`${f}′ ${i}″`};
 let since=0,asked=null,last=0,wait=null;
-function reading(r){if(Date.now()-since<400)return;const k=wayOf(r.unit);if(k!==null&&LEICA_WAYS[k])return window.laserReading(r.v*LEICA_WAYS[k]);
-  asked=r;const box=ask.querySelector('.acts');box.textContent='';LEICA_WAYS.forEach((m,i)=>{const b=document.createElement('button');b.className='line';b.textContent=`${(r.v*m).toFixed(2)} ft (${ftIn(r.v*m)})`;b.onclick=()=>{try{localStorage.setItem('leica-unit-'+r.unit,i)}catch{}jot(`unit ${r.unit} is x${m}`);ask.close();window.laserReading(asked.v*m)};box.append(b)});
+function reading(r){if(Date.now()-since<400)return;const k=wayOf(r.unit);if(k!==null&&LEICA_WAYS[k])return window.laserReading(r.v*LEICA_WAYS[k],r.tilt);
+  asked=r;const box=ask.querySelector('.acts');box.textContent='';LEICA_WAYS.forEach((m,i)=>{const b=document.createElement('button');b.className='line';b.textContent=`${(r.v*m).toFixed(2)} ft (${ftIn(r.v*m)})`;b.onclick=()=>{try{localStorage.setItem('leica-unit-'+r.unit,i)}catch{}jot(`unit ${r.unit} is x${m}`);ask.close();window.laserReading(asked.v*m,asked.tilt)};box.append(b)});
   const n=document.createElement('button');n.className='plain';n.textContent='None of these';n.onclick=()=>{ask.close();tell('That reading wasn’t used. Scroll down to Using the laser, tap Copy laser details, and paste it to Claude.',true)};box.append(n);if(!ask.open)ask.showModal()}
 let tell300=null,poll=0,lastShot=null; // each packet ends in a shot count, so a repeat of the last one is the laser re-sending it after it wakes
 async function linkLeica(s){
