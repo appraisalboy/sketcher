@@ -1591,10 +1591,10 @@ window.laserReading=feet=>{
   if(rooming_())return say(`Laser: ${feet.toFixed(2)} ft. Tap Walls to draw with it.`);
   if(mode=='notes'){addNote(`Laser: ${feet.toFixed(2)} ft`,Date.now(),'laser');return render()}
   if(ptWall){entry=fmt(Math.round(feet*100)/100);shotBy=true;say(`Laser: ${entry} ft. Tap Enter to put the point there.`);return render()}
-  if(placing||adding||starting)return say('Finish picking where to start first, then shoot again.',true);
+  if(placing||adding||starting)return say(`Laser: ${feet.toFixed(2)} ft, not used yet. Finish picking where to start, then shoot again.`,true);
   const step=Number($('round').value),v=Math.round(feet/step)*step;
   if(v<=0)return say('That reading is too short to draw.',true);
-  if(sel<0&&lay()[cur].closed&&!justClosed())return say(`${P().name} is already closed. Tap Add area to draw something else.`,true);
+  if(sel<0&&lay()[cur].closed&&!justClosed())return say(`Laser: ${feet.toFixed(2)} ft, not used because ${P().name} is already closed. Tap Add area, New sketch, or a wall to change it.`,true);
   entry=fmt(v);held=null;shotBy=true;
   if(bowing)say(`Laser: ${entry} ft. Tap the arrow it curves toward.`);
   else if(sel>=0)say(`Laser: ${entry} ft. Tap Enter to change the wall.`);

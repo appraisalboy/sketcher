@@ -1,5 +1,5 @@
 // Gets the newest page when there's a signal, and the saved copy when there isn't.
-const STORE='sketcher-38',FILES=['./','manifest.webmanifest','kid-192.png','kid-512.png','kid-mask-512.png','stt/worker.js','stt/tap.js']; // the two small speech files must be here: each update deletes the old store
+const STORE='sketcher-39',FILES=['./','manifest.webmanifest','kid-192.png','kid-512.png','kid-mask-512.png','stt/worker.js','stt/tap.js']; // the two small speech files must be here: each update deletes the old store
 self.addEventListener('install',e=>e.waitUntil(caches.open(STORE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=STORE&&x.startsWith('sketcher-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
