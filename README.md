@@ -1,6 +1,6 @@
 # Appraisalboy
 
-Draws a house outline from wall lengths that are tapped, spoken, or sent by a Bosch GLM400C laser over Bluetooth. Open it in Chrome.
+Draws a house outline from wall lengths that are tapped or sent by a Bosch or Leica laser over Bluetooth. Open it in Chrome.
 
 Sketches and notes stay on the device that made them. They are never stored in this repository.
 
@@ -30,6 +30,8 @@ What comes back from an inspection:
 - Sloped ceilings come back with a high side, a low side, and whether at least half the floor is 7 ft or more.
 - `ext` is outside problems he saw himself. "Known problems" is only what the owner said.
 - `ffl` (interior floors, 2.6) choices are Hardwood, Laminate, Vinyl plank, Vinyl, Carpet, Tile and Other. The buttons for Hardwood and Vinyl plank read Wood and LVP. Pre-fill any other floor by name in `c`, like `["Tile","Concrete"]`; the app shows it as Other with the name filled in. `fbf` (bath floors) also has Vinyl plank.
+- The List page's index row (`renderIdx`, `secOf`) is built from the section headings. If you rename a heading or add a section, check `secOf`.
+- Walls can't be spoken any more. Speech on the other tabs is saved as a note.
 - `count` for Kitchen, Bath and 1/2 Bath also sets how many of each are on the photo list.
 
 `sw.js` must keep `stt/worker.js` and `stt/tap.js` in FILES. Without them each update erases the headset's speech files, and voice notes fail offline with the error "worker". If you build `sw.js` from a template elsewhere, change the template too.

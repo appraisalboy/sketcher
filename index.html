@@ -3,7 +3,7 @@
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>AppraisalBoy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="AppraisalBoy, an inspection app for appraisers: sketch, room labels, checklist and notes. A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, or speaks each wall, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
+<meta name="claude:search" content="AppraisalBoy, an inspection app for appraisers: sketch, room labels, checklist and notes. A tool for sketching a building's outside walls while measuring. A person taps a length and an arrow, and the outline draws itself on graph paper with numbered corners, dimensions, square footage and a check that it closes. Decks, porches, garages and other levels attach at any corner, and a dividing line splits one area into two, by tap or by voice. An arrow with no length lines a wall up with corners already drawn. Fit, undo, redo, zoom. A notes mode saves spoken or typed walk-through notes with the time, for matching to photos. Yellow tape-measure keypad under a white graph-paper sketch. Also called a floor plan sketcher or footprint drawing app.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root,:root[data-theme]{color-scheme:light;--paper:#fff;--grid:#c9d8e0;--ink:#000;--soft:#333b42;--laser:#c40012;--tape:#ffcf1a;--key:#fff6cf;--on:#17150a}
@@ -53,6 +53,10 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 .tri{width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;flex:none;transition:transform .15s}[aria-expanded=true]>.tri{transform:rotate(90deg)}
 .lite{background:#fff;color:var(--on);border-color:var(--on)}#palette{margin:10px 0 0}#rtop{margin:0;gap:8px}#rtop button{padding:0 11px}#palette button[aria-pressed=true],#symbols button[aria-pressed=true],#mkacts [aria-pressed=true]{background:#b80d1a;border-color:#b80d1a;color:#fff}#palette i{flex-basis:100%;height:0}
 @media(max-width:480px){header{flex-wrap:wrap}#name{flex-basis:100%}.tabs{flex:1}.tabs button{flex:1}}
+header{position:sticky;top:0;z-index:5;background:var(--paper)}
+#idx{flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 3px}#idx::-webkit-scrollbar{display:none}
+#idx button{flex:1 0 auto;min-height:48px;padding:0 9px;background:var(--key);color:var(--on);border:2px solid transparent;font-weight:700;font-size:17px;line-height:1.15;white-space:nowrap}#idx small{display:block;font-size:14px;font-weight:600}#idx [aria-current=true]{background:var(--tape);border-color:var(--ink)}#idx .ok small{color:#176b2c}
+.list header{flex-wrap:wrap;border-bottom:2px solid var(--grid)}
 #checks{padding:4px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}#checks h2{margin:22px 0 4px}
 .it{border-bottom:1px solid var(--grid);padding:12px 0 14px;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;align-items:start}.it>b{font-size:20px;line-height:28px}.it small{display:block;font-size:16px;font-weight:500;color:var(--soft)}
 #checks .form{display:flex;margin:14px 0 0}.form b{font-size:20px;margin-right:4px}.form button{min-width:72px;font-size:20px}
@@ -89,7 +93,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 #saved,.note{color:var(--soft);font-size:15px;margin:0}
 .more p{margin:4px 0;max-width:62ch}
 @media(max-width:819.9px){
- header{flex-wrap:wrap;gap:3px 8px;padding-block:2px 5px}#name{flex-basis:100%;height:34px;font-size:18px;border-bottom-width:1px}.tabs{flex:1}.tabs button{flex:1}.walls #stage{height:clamp(260px,calc(100svh - 401px),1000px)}
+ header{flex-wrap:wrap;gap:3px 8px;padding-block:2px 5px}#name{flex-basis:100%;height:34px;font-size:18px;border-bottom-width:1px}.tabs{flex:1}.tabs button{flex:1}header{top:-37px}.walls #stage{height:clamp(260px,calc(100svh - 401px),1000px)}
  .drawing .status{position:relative;z-index:1;height:0;min-height:0;padding-block:0;align-items:flex-end;pointer-events:none}.drawing .status>div{padding:3px 7px;margin:0 -7px;border-radius:8px;background:color-mix(in srgb,var(--paper) 84%,transparent)}.drawing .status>div:has(#msg:empty+#hint:empty){visibility:hidden}
  .walls .pad{padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}.walls .entry{margin-bottom:7px}.walls #entry,.walls #mic,.walls #laser{height:48px}.walls #entry{line-height:48px}
  .walls .keys{gap:5px}.walls .keys button,.walls .keys select{height:44px}.walls #acts1{margin-top:7px}.walls #acts1 .two{flex-wrap:wrap}.walls #acts1 .two{gap:6px}.walls #acts1 .solid{padding:0 8px;font-size:16px;white-space:nowrap}
@@ -105,7 +109,7 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 </style>
 </head><body>
 <div class="wrap"><div class="app">
-<header><h1>AppraisalBoy</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="ty" aria-pressed="false">Symbols</button><button id="tl" aria-pressed="false">List</button><button id="tn" aria-pressed="false">Notes</button></div></header>
+<header><h1>AppraisalBoy</h1><input id="name" aria-label="Sketch name" placeholder="Name this sketch" autocomplete="off"><div class="tabs"><button id="tw" aria-pressed="true">Walls</button><button id="tr" aria-pressed="false">Rooms</button><button id="ty" aria-pressed="false">Symbols</button><button id="tl" aria-pressed="false">List</button><button id="tn" aria-pressed="false">Notes</button></div><nav id="idx" aria-label="Sections of the list" hidden></nav></header>
 <div id="checks" hidden></div>
 <div id="stage"><div id="draw"></div><ol id="log" hidden></ol></div>
 <div class="status"><div aria-live="polite"><div id="msg"></div><div id="hint"></div></div><div id="area" hidden></div></div>
@@ -125,14 +129,14 @@ h2{font-size:22px;margin:0 0 6px;line-height:1.2}
 <section class="more">
 <div><button id="fold" aria-expanded="false" aria-controls="wallbox"><span class="tri" aria-hidden="true"></span>Areas and walls</button><div id="wallbox" hidden><p class="note">Tap a wall here or on the sketch to change it. To line up with a corner instead of measuring, tap an arrow with no length, tap it again to go farther, then tap Enter.</p><div id="walls"></div></div></div>
 <div><label class="check"><input type="checkbox" id="nums" checked>Show corner numbers</label>
-<label class="check"><input type="checkbox" id="aloud" checked>Say split results out loud</label>
+<label class="check"><input type="checkbox" id="aloud" checked>Say out loud when the headset is ready</label>
 <label class="check"><input type="checkbox" id="headset">Use the headset mic</label><p class="angle" id="hsnote" aria-live="polite">Off. The first time you check this, it downloads about 90 MB, so do it on Wi-Fi.</p>
 </div>
 <div><label class="angle">Round laser readings to <select id="round" style="background:var(--paper);color:var(--ink);border-color:var(--ink);color-scheme:inherit"><option value="0.1">0.1 ft</option><option value="0.01">0.01 ft</option></select></label></div>
 <div class="acts"><button class="line" id="send">Send to Claude</button><button class="line" id="png" hidden>Save picture</button><button class="line" id="copy">Copy measurements</button><button class="line" id="copynotes">Copy notes and list</button></div>
 <div><h2>Saved sketches</h2><div class="acts"><select id="list" aria-label="Open a saved sketch"></select><button class="line" id="new">New sketch</button></div><div class="acts" style="margin-top:10px"><button class="line" id="openjob">Load job file</button><button class="line" id="pastejob">Paste job</button><input type="file" id="jobfile" hidden></div><p id="saved"></p><div id="trash"></div><div class="acts" id="danger"><button class="line" id="remove">Delete this job</button></div></div>
 <div><h2>Using the laser</h2><p>Turn the laser on, tap Laser and pick it from the list. On a Bosch, press its right arrow (+) first to turn on Bluetooth. A Leica DISTO’s is already on. Shoot a wall, then tap an arrow. Or tap the arrow first, and the wall draws as soon as you shoot.</p><p>To redo a reading, shoot again before you tap the arrow.</p><p>With a Leica, shoot steep walls in plain distance mode. When a shot is tilted 3° or more, pick Level or Straight. Heights on the List always use the straight distance.</p><p>If something’s in the way, measure the wall in pieces: shoot, tap the arrow, shoot the rest, tap the same arrow. The pieces add up to one wall. Tap Enter in between to make two walls.</p><p>In Notes, each reading is saved as a note, which is handy for ceiling heights.</p><p>If the laser connects but no readings show up, tap this and paste the result to Claude.</p><div class="acts"><button class="line" id="lasercopy">Copy laser details</button><button class="line" id="lasertest">Test the Leica</button><button class="line" id="laserunit">Check units again</button></div></div>
-<div><h2>Things you can say</h2><p>“13.9 feet, left 90, 3 feet, right 90, 10 feet”</p><p>Measured a floor from the inside? Tap inside it, then Measured inside. It adds the wall thickness and keeps your numbers.</p><p>Tap inside a shape to select all of it. Then drag it, tap an arrow, or delete it.</p><p>By keypad: 20 and an arrow, then 24 and the same arrow, makes one 44 ft wall. 28 and an arrow, then 4.2 and the opposite arrow, makes 23.8. Tap Enter in between to make two.</p><p>“12 feet, enter, 10 feet, enter” keeps going straight and drops a point each time.</p><p>“Left,” then “line it up” draws to the next corner that lines up.</p><p>“Add deck at corner 4,” then “up 8 feet, right 90, 10 feet.”</p><p>“Corner 4 to corner 5 is 10 feet” changes that wall.</p><p>“Connect points 2 and 5 to create the front porch” splits an area. If the names land on the wrong pieces, say “swap names.”</p><p>“Undo” and “redo.” Say them by themselves.</p><p>In Rooms and List, anything you say is saved as a note.</p><p>“Start notes” and “back to walls” switch between them. “Go to list” opens the checklist.</p><p>In notes, “scratch that” removes the last note. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
+<div><h2>Tips</h2><p>20 and an arrow, then 24 and the same arrow, makes one 44 ft wall. 28 and an arrow, then 4.2 and the opposite arrow, makes 23.8. Tap Enter in between to make two.</p><p>Measured a floor from the inside? Tap inside it, then Measured inside. It adds the wall thickness and keeps your numbers.</p><p>Tap inside a shape to select all of it. Then drag it, tap an arrow, or delete it.</p><p>In Rooms, Symbols, List and Notes, anything you say is saved as a note. In Notes, “scratch that” removes the last one. Say it by itself.</p><p>With the headset mic on, each spoken note keeps a recording. Tap Play next to a note to hear it. Recordings stay on this tablet.</p><p class="note" id="voicenote"></p></div>
 </section></div>
 </div></div>
 <dialog id="askname" class="ask" aria-labelledby="nameq"><p id="nameq"></p><div class="chips" id="names"></div><button class="line" id="namelater">Name it later</button></dialog>
@@ -977,7 +981,7 @@ function addNote(text,start,how){text=text.trim();if(!text)return;const end=Date
   notes[id]={sketch:S.id,text,start,end,local:stamp(new Date(start)),how};if(how=='spoken'&&window.sketchClip){notes[id].clip=true;clips.put(id,window.sketchClip).catch(()=>{delete notes[id]?.clip;renderNotes();say('Note saved, but not its recording.',true)})}dirtyN.add(id);say('Note saved.');beep(true);save(true);if(how!='laser')tickShots(text,id)}
 function dropNote(id){if(notes[id]?.clip)clips.drop(id);delete notes[id];dirtyN.delete(id);delN.add(id);for(const k in S.list||{})if(S.list[k].by==id)delete S.list[k];save(true)}
 async function pull(){if(!db)return;const id=S.id;try{const q=await db.collection('notes').where('sketch','==',id).get();for(const x of q.docs)if(!dirtyN.has(x.id)&&!delN.has(x.id))notes[x.id]={...x.data()};local();if(id==S.id)renderNotes()}catch{}}
-function setMode(m){keepRow=null;peek=meetEdit=false;leaveInner();prune();mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Room labels.':m=='symbols'?'Symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
+function setMode(m){if(m=='walls'&&live)dict.stop().catch(()=>{});keepRow=null;peek=meetEdit=false;leaveInner();prune();mode=m;nsel=null;calm();$('note').value='';say(m=='notes'?'Notes mode.':m=='rooms'?'Room labels.':m=='symbols'?'Symbols.':m=='list'?'Checklist.':'Walls mode.');local();render()}
 /* Checklist: things photos don't show. c: tap choices (one, or several with many), t: a text box, ft: length boxes.
    sub: follow-up questions. w: the answers that open it (always open without one), o: its choices, num or money: a number box, req: needed before the item counts as done.
    not: answers that close it, after: the box that must be filled first, on: the only report form that asks for it. */
@@ -1183,7 +1187,25 @@ const got=k=>S.list?.[k]||{},open4=(q,a)=>(q.sub||[]).filter(u=>(!u.w||u.w.some(
   waits=(u,a)=>!!u.after&&!a.x?.[u.after]?.trim(),
   isDone=q=>{const a=got(q.k);if(q.getin)return!!a.c?.length;return!!(a.c?.length||(q.digit?/\d/.test(a.t||''):a.t?.trim())||q.digit&&a.x?.dues?.trim()||a.more?.some(m=>m.t?.trim()))&&!(q.ft&&a.sl&&(!a.t?.trim()||!a.lo?.trim()||half7(q)&&!a.ok7))&&!open4(q,a).some(u=>u.req&&!u.opt?.some(x=>a.c?.includes(x))&&!waits(u,a)&&!(u.num?a.x?.[u.f]?.trim():a.f?.[u.f]?.length))};
 const tally=()=>{const v=items().flatMap(g=>g[1]);return{all:v.length,left:v.filter(q=>!isDone(q))}};
-function listCount(){const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
+/* The row of section buttons under the tabs. Two Outside groups share one button, and so do two Inside groups. */
+const secOf=g=>g=='First'?'First':/^Outside/.test(g)?'Outside':g==AFTER?'Sizes':/^Inside/.test(g)?'Inside':/^Ask/.test(g)?(isSale()?'Agent':'Owner'):g=='My items'?'Mine':g;
+const scroller=()=>innerWidth>=820?$('checks'):document.scrollingElement;
+const listTop=()=>innerWidth>=820?$('checks').getBoundingClientRect().top:document.querySelector('header').offsetHeight-37;
+let secHold=null;
+function renderIdx(){const n=$('idx');n.hidden=mode!='list';if(n.hidden)return;
+  const m=new Map();for(const[g,v]of items(editing,true)){const k=secOf(g),o=m.get(k)||{left:0,all:0};o.all+=v.length;o.left+=v.filter(q=>!isDone(q)).length;m.set(k,o)}
+  if(m.has('Sizes')&&!m.get('Sizes').all&&!sizeRows().length)m.delete('Sizes');
+  const h=[...m].map(([k,o])=>`<button data-to="${esc(k)}" class="${!editing&&o.all&&!o.left?'ok':''}"${editing||!o.all?'':` aria-label="${esc(k)}, ${o.left||'none'} left"`}>${esc(k)}${editing?'':`<small>${!o.all?'&nbsp;':o.left?o.left+' left':'✓ done'}</small>`}</button>`).join('');
+  if(n.dataset.h!=h){n.dataset.h=h;n.innerHTML=h}markIdx()}
+function markIdx(){if($('idx').hidden)return;const t=listTop()+24,hs=[...$('checks').querySelectorAll('[data-sec]')];let on=secHold;
+  if(!on)for(const e of hs)if(e.getBoundingClientRect().top<=t)on=e.dataset.sec;
+  for(const b of $('idx').children){const y=b.dataset.to==on;if(y!=(b.getAttribute('aria-current')=='true')){b.setAttribute('aria-current',y);if(y){const n=$('idx');n.scrollLeft=b.offsetLeft-n.offsetLeft-(n.clientWidth-b.offsetWidth)/2}}}}
+$('idx').onclick=e=>{const k=e.target.closest('button')?.dataset.to;if(!k)return;document.activeElement?.blur?.();const f=()=>$('checks').querySelector(`[data-sec="${k}"]`);
+  if(!f()){say(`${k}: all done. Show done brings it back.`);return}
+  if(/: all done\. Show/.test($('msg').textContent)){say('');$('entry').textContent=''}secHold=k;scroller().scrollBy(0,f().getBoundingClientRect().top-listTop()-8);markIdx()};
+for(const t of['pointerdown','wheel'])$('checks').addEventListener(t,()=>{secHold=null},{passive:true});
+addEventListener('scroll',markIdx,{passive:true});$('checks').addEventListener('scroll',markIdx,{passive:true});
+function listCount(){renderIdx();const n=tally().left.length;$('tl').textContent=S.list&&n?`List ${n}`:'List';$('tl').setAttribute('aria-label',`Checklist, ${n} left`)}
 const shotChips=v=>{const w=v.filter(q=>q.shot);return w.length?`<p class="note">Say what you’re shooting and it gets ticked off, or tap it. ${S.rooms&&!S.parts.some(p=>p.marks?.some(m=>m.k=='room'))?'Rooms come from the listing until you label some on the sketch.':'Rooms come from your sketch, plus any kitchens and baths you add to this list.'}</p><div class="ans shots">${w.map(q=>`<button data-shot="${esc(q.shot)}" aria-pressed="${isDone(q)}">${esc(q.shot)}</button>`).join('')}</div>${hasHTML()}`:''};
 function renderLeft(){const v=shotLeft(),on=mode=='notes'&&!mylist.off.includes('shots');$('left').hidden=!on;if(!on)return;
   $('left').innerHTML=`<b>${v.length?`Photos left: ${v.length}`:'Every photo on the list is ticked off'}</b>${v.map(q=>`<button data-shot="${esc(q.k)}">${esc(q.k)}</button>`).join('')}`}
@@ -1215,13 +1237,13 @@ const doneBtn=()=>{const n=doneCount();return`<button class="line donebtn" data-
 function steady(k,go){const sc=innerWidth>=820?$('checks'):window,row=x=>[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==x),ks=[...$('checks').querySelectorAll('.it')].map(e=>e.dataset.it),i=ks.indexOf(k),at=row(k)?.getBoundingClientRect().top;go();if(at===undefined)return;const e=ks.slice(i).map(row).find(Boolean)||ks.slice(0,i).reverse().map(row).find(Boolean);if(e)sc.scrollBy(0,e.getBoundingClientRect().top-at)}
 function renderList(){
   renderLeft();  listCount();if(mode!='list')return;const box=$('checks');if(box.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
-  if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2>${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.on?`<small>${q.on} only</small>`:''}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
+  if(editing){box.innerHTML='<h2>Change the list</h2><p class="note">Tap to hide or show an item. This changes the list for every house.</p>'+items(true).map(([g,v])=>`<h2 data-sec="${secOf(g)}">${esc(g)}</h2>`+v.map(q=>`<div class="it ${mylist.off.includes(q.k)?'':'done'}"><span class="tick" aria-hidden="true"></span><b>${esc(q.n)}${q.on?`<small>${q.on} only</small>`:''}</b><div class="ans">${q.own?`<button data-unown="${esc(q.n)}">Remove</button>`:`<button data-off="${esc(q.k)}">${mylist.off.includes(q.k)?'Show it':'Hide it'}</button>`}</div></div>`).join('')).join('')+'<h2>Add your own</h2><div class="ans"><input id="ownname" placeholder="Item to remember" aria-label="Item to remember" maxlength="60"><button data-addown="1">Add</button><button data-edit="1" aria-pressed="true">Done</button></div>';return}
   const t=tally();
-  box.innerHTML=apptHTML()+`<div class="ans form" role="group" aria-label="Report form"><b>Report form</b>${['3.6','2.6'].map(x=>chip(`data-form="${x}"`,x,form()==x)).join('')}</div><div class="lefts"><h2>${leftText()}</h2>${doneBtn()}</div>${flagHTML()}`+items(false,true).map(([g,v])=>{const h=(g==AFTER?sizeHTML():'')+shotChips(v)+v.filter(q=>!q.shot).map(q=>gone(q)?addsHTML(q):rowHTML(q)).join('');return h?`<h2>${esc(g)}</h2>`+(g==askWho()?peopleHTML():'')+h:''}).join('')+'<p class="acts"><button class="line" data-edit="1">Change the list</button></p>';
+  box.innerHTML=apptHTML()+`<div class="ans form" role="group" aria-label="Report form"><b>Report form</b>${['3.6','2.6'].map(x=>chip(`data-form="${x}"`,x,form()==x)).join('')}</div><div class="lefts"><h2>${leftText()}</h2>${doneBtn()}</div>${flagHTML()}`+items(false,true).map(([g,v])=>{const h=(g==AFTER?sizeHTML():'')+shotChips(v)+v.filter(q=>!q.shot).map(q=>gone(q)?addsHTML(q):rowHTML(q)).join('');return h?`<h2 data-sec="${secOf(g)}">${esc(g)}</h2>`+(g==askWho()?peopleHTML():'')+h:''}).join('')+'<p class="acts"><button class="line" data-edit="1">Change the list</button></p>';
   showAim()}
 const find=k=>items().flatMap(g=>g[1]).find(q=>q.k==k);
 function setItem(k,f){const l=S.list??={},a=l[k]={...l[k]};f(a);const on=o=>o&&Object.values(o).some(x=>x?.length);if(!a.c?.length&&!a.t?.trim()&&!on(a.f)&&!on(a.x)&&!a.more?.length&&!a.sl)delete l[k];save(true)}
-function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e){e.classList.toggle('done',isDone(find(k)));const z=e.querySelector('.pre');if(z)z.outerHTML=preHTML(find(k))}const h=$('checks').querySelector('h2');if(h)h.textContent=leftText();const z=$('checks').querySelector('.donebtn');if(z)z.outerHTML=doneBtn();listCount()}
+function markRow(k){const e=[...$('checks').querySelectorAll('.it')].find(e=>e.dataset.it==k);if(e){e.classList.toggle('done',isDone(find(k)));const z=e.querySelector('.pre');if(z)z.outerHTML=preHTML(find(k))}const h=$('checks').querySelector('.lefts h2');if(h)h.textContent=leftText();const z=$('checks').querySelector('.donebtn');if(z)z.outerHTML=doneBtn();listCount()}
 /* aim is the height box the next laser reading goes into. */
 function showAim(){$('checks').querySelectorAll('.h').forEach(e=>{const on=!!aim&&e.closest('.it').dataset.it==aim.k&&+e.dataset.h==aim.h;e.classList.toggle('aim',on);e.classList.toggle('alo',on&&!!aim.lo)})}
 function aimAt(k,h,lo){aim=k?{k,h,lo:!!lo}:null;showAim()}
@@ -1297,7 +1319,7 @@ function renderNotes(){
   if(on){$('hint').textContent='Name the room, then take its photos. Everything you say here is saved. Two beeps mean a photo got ticked off.';$('area').hidden=true}
   mic();
 }
-function mic(st){const b=$('mic');b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':rooming_()||mode=='list'?'Speak a note':'Speak'}
+function mic(st){const b=$('mic');b.hidden=!dict||mode=='walls';b.classList.toggle('live',live);b.textContent=st=='starting'?'Starting…':live?(mode=='notes'?'Listening. Tap to pause':'Stop'):mode=='notes'?'Start listening':rooming_()||mode=='list'?'Speak a note':'Speak'}
 function render(){tiltBar();
   const L=lay(),T=L[cur],num=numberer(S.parts,L),p=P(),n=p.walls.length;
   $('entry').textContent=entry||(shape!==null?`${S.parts[shape].name} selected`:bowing?(T.bow[sel]?`Curve is ${fmt(Math.abs(T.bow[sel]))} ft deep`:'How deep is the curve?'):sel>=0?`Now ${fmt(p.walls[sel].len)} ft. New length?`:ptWall?'Distance along the wall':placing||starting?'Pick a corner':startFrom?'Pick what starts here':held!==null?`${fmt(held)} ft. Which way?`:popNow()?`${fmt(popNow().t)} ft, ${popNow().n?'lines up':'to the wall'}`:pend!==null?`Going ${dirWord(pend)}. How long?`:!n?(cur?(p.int?'Interior wall':p.name)+', in feet':'First wall, in feet'):T.closed?'Outline closed':p.int?'Next interior wall':'Next wall');
@@ -1487,28 +1509,7 @@ $('point').onclick=()=>askPoint(cur,sel);
 $('unbow').onclick=()=>{snap();setBow(0);nudging=false;say(bowText());save();render()};
 const flat=/deck|porch|patio|garage|carport|crawl|storage|dividing|sunroom|open to/i;
 const copies=()=>{if(!placing||cutting||flat.test(placing))return[];const L=lay();return S.parts.map((p,i)=>i).filter(i=>L[i].closed&&!flat.test(S.parts[i].name))};
-function splitBetween(a,b,name){ // true if it worked; one undo step
-  const L=lay(),num=numberer(S.parts,L),find=n=>{for(let i=0;i<S.parts.length;i++)for(let c=0;c<S.parts[i].ids.length;c++)if(num(i,c)==n)return{p:i,c,q:L[i].p[c]};return null};
-  const A=find(a),B=find(b),no=m=>{say(m,true);return false};
-  if(!A||!B)return no(`There’s no corner ${A?b:a}.`);if(a==b)return no('Say two different corners.');
-  calm();pend=held=null;const before=state(),kept=past.slice(),later=future;
-  addArea(name||'New area',{p:A.p,c:A.c},true,true);
-  const ok=run([{dir:Math.atan2(B.q.y-A.q.y,B.q.x-A.q.x)/rad},{len:Math.round(Math.hypot(B.q.x-A.q.x,B.q.y-A.q.y)*100)/100,calc:true}]);
-  if(!ok||!swap){restore(before);past=kept;future=later;calm();
-    if(name&&rootOf(A.p)==rootOf(B.p)){past=[...kept,before];addArea(name,{p:A.p,c:A.c},false,true);cutTo(B.q);if(lay()[cur].closed||twin(P())){past=[...kept,before];save();return true}restore(before);past=kept;future=later;calm()}
-    save();return no(`A line from corner ${a} to corner ${b} doesn’t split an area.`)}
-  past=[...kept,before];save();return true;
-}
 const title=t=>{t=t.replace(/[.,!?]+$/,'').trim();return t[0].toUpperCase()+t.slice(1,40)};
-/* “Connect points 2 and 5 to create the front porch.” Returns null when it isn’t that kind of sentence. */
-function connectWords(text){
-  const t=text.toLowerCase().replace(/[.,!?]/g,' ').replace(/&/g,' and ').replace(/\b(points?|corners?) (?:to|too)\b/g,'$1 2').replace(/\b(points?|corners?) for\b/g,'$1 4').replace(/\s+/g,' ').trim();
-  const m=t.match(/^(?:okay |ok |now |please |then )*(?:connect|split|join|divide|draw a line|line)\b(.*?)(?: (?:to (?:create|make|form|be|get)|and (?:call it|name it|make it|make)|for|as|called|named) (?:the |a |an |my )?(.+))?$/);
-  if(!m)return null;const n=tokens(m[1]).filter(x=>x.num!==undefined).map(x=>x.num);
-  return n.length==2?{a:n[0],b:n[1],name:m[2]?title(m[2]):''}:null;
-}
-/* Says the result out loud, on the tablet version only. */
-const aloud=t=>{const v=window.sketchAloud&&window.speechSynthesis;if(!v)return;try{if(!JSON.parse(localStorage.getItem('sketch-aloud')??'true'))return}catch{}v.cancel();const u=new SpeechSynthesisUtterance(t.replace(/sq ft/g,'square feet'));u.lang='en-US';v.speak(u)};
 $('swap').onclick=()=>{const[a,b]=swap;snap();[S.parts[a].name,S.parts[b].name]=[S.parts[b].name,S.parts[a].name];splitSay();save();render()};
 const showChips=()=>$('chips').scrollIntoView({block:'nearest'}),showDraw=()=>window.scrollTo(0,0);
 const chosen=n=>{if(naming!==null){const i=naming,keep=msel,w=mode=='walls';snap();S.parts[i].name=n.slice(0,40);delete S.parts[i].unnamed;$('askname').close();calm();if(!w)msel=keep;say(`Named ${n}${lay()[i].closed?`, ${lay()[i].area.toFixed(1)} sq ft`:''}.`);save(true);render();return w?showDraw():0}if(startFrom){const a=startFrom;addArea(n,a);P().auto=true;save();return showDraw()}adding=false;placing=n;say(cutting?'Where does the dividing line start?':copies().length?`How do you want to start the ${n}?`:`Where does the ${n} start?`);render();showDraw();if(copies().length)showChips()};
@@ -1621,26 +1622,8 @@ $('round').onchange=()=>{try{localStorage.setItem('laser-round',$('round').value
 function heard(text){
   const start=began??Date.now();began=null;text=text.trim();if(!text||window.speechSynthesis?.speaking||window.sketchPlaying)return;
   const cmd=text.toLowerCase().replace(/[^a-z ]/g,'').trim();
-  if(/^(start|go to|switch to|back to)( the)? (notes?|walls?|rooms?|symbols?|list|checklist)$/.test(cmd)){setMode(/note/.test(cmd)?'notes':/room/.test(cmd)?'rooms':/symbol/.test(cmd)?'symbols':/list/.test(cmd)?'list':'walls');beep(true);return}
-  const cw=connectWords(text);
-  if(cw){if(mode!='walls')setMode('walls');const ok=splitBetween(cw.a,cw.b,cw.name);render();if(ok&&!cw.name)$('msg').textContent+=' Say “call it garage” to name it.';beep(ok);aloud($('msg').textContent);return}
-  const nw=mode=='walls'&&!P().int&&text.match(/^(?:call|name) (?:it|that)(?: the| a| an)? (.+)$/i);
-  if(nw){snap();P().name=title(nw[1]);delete P().unnamed;$('askname').close();say(`Named ${P().name}.`);beep(true);save(true);render();return}
-  if(cmd=='swap names'&&swap){$('swap').click();beep(true);aloud($('msg').textContent);return}
-  if(mode!='walls'){
-    if(cmd=='scratch that'){const l=mine()[0];if(l){dropNote(l[0]);say(`Removed: “${l[1].text}”`)}else say('No note to remove.',true)}
-    else addNote(text,start,'spoken');
-    return render();
-  }
-  if(window.tiltOffer&&/^use (the )?(level|straight)( one| distance)?$/.test(cmd))return useTilt(/level/.test(cmd)?'level':'straight');
-  if(/^(line (it |that )?up|lined? up|pop( point)?)$/.test(cmd)){if(pend===null){say('Say a direction first, then “line it up.”',true);beep(false)}else{entry='';if(popIx<0)popIx=0;if(!takePop()){popIx=-1;say('Nothing drawn that way to line up with.',true);beep(false)}}return render()}
-  if(cmd=='redo'){beep(redo());return render()}
-  const ad=text.toLowerCase().replace(/[.,]/g,' ').trim().match(/^add (?:an? |the )?(.+?)(?: (?:at|from|on|to|starting at|starting from))? (?:the )?corner (?:number )?(.+)$/);
-  if(ad){const c=tokens(ad[2])[0]?.num,L=lay(),num=numberer(S.parts,L);let f=null;S.parts.forEach((p,i)=>L[i].p.forEach((_,k)=>{if(!f&&num(i,k)==c)f={p:i,c:L[i].closed&&k==p.walls.length?0:k}}));
-    if(f&&any()){addArea(ad[1][0].toUpperCase()+ad[1].slice(1),f);beep(true)}else{say(`Heard “${text}.” There’s no corner with that number.`,true);beep(false)}return}
-  const r=parse(text);
-  if(r.error!==undefined){if(r.error){say(`Heard “${text}.” ${r.error}`,true);beep(false)}else if(/\d|left|right|corner/i.test(text)){say(`Not added: “${text}”`,true);beep(false)}}
-  else{const w=sel<0&&entry?parse(entry):null,l=w?.ops?.length==1&&w.ops[0].len,go=l&&!r.ops.some(o=>o.len!==undefined||o.undo||o.set);calm();if(run(go?[...r.ops,{len:l}]:r.ops))$('msg').textContent+=`  (heard “${text}”)`}
+  if(cmd=='scratch that'){const l=mine()[0];if(l){dropNote(l[0]);say(`Removed: “${l[1].text}”`)}else say('No note to remove.',true)}
+  else addNote(text,start,'spoken');
   render();
 }
 $('mic').onclick=()=>{
@@ -1648,12 +1631,12 @@ $('mic').onclick=()=>{
   try{ac??=new AudioContext();ac.resume()}catch{}
   dict.start().catch(e=>{say(e.code=='not_granted'?'The microphone is off for this page. Turn it on in the page’s Permissions menu.':e.code=='dismissed'||e.code=='stopped'?'Not listening.':'Voice didn’t start. Try again, or tap the numbers in.',e.code!='stopped')});
 };
-$('voicenote').textContent='Voice isn’t available here. For voice, open this page in Chrome. Tapping and typing work everywhere.';
+$('voicenote').textContent='Spoken notes aren’t available here. For those, open this page in Chrome.';
 emptyTrash();render();listing();say('');
 new ResizeObserver(draw).observe($('stage'));
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('downloads').then(d=>{downloads=d;$('png').hidden=!d});
-use('dictation').then(d=>{if(!d)return;dict=d;$('mic').hidden=false;$('voicenote').textContent='Keep this page on screen while you talk. It stops listening if you lock the phone or switch apps. A high beep means the wall or note was saved; a low one means look at the screen.';
+use('dictation').then(d=>{if(!d)return;dict=d;mic();$('voicenote').textContent='Keep this page on screen while you talk. It stops listening if you lock the phone or switch apps. A high beep means the note was saved; a low one means look at the screen.';
   d.onFinal(e=>heard(e.text));d.onPartial(e=>{if(e.text){began??=Date.now();say('… '+e.text)}});
   d.onState(e=>{live=e.state=='listening'||e.state=='finishing';const b=$('mic');mic(e.state);if(live){if(!lock){lock=true;navigator.wakeLock?.request('screen').then(l=>{if(live)lock=l;else{lock=null;l.release()}}).catch(()=>{})}}else{if(lock?.release)lock.release().catch(()=>{});lock=null;began=null}
     if(e.reason&&!/^(stopped|viewer_stopped|dismissed|not_granted)$/.test(e.reason))beep(false,true);if(e.reason=='hidden')say('Stopped listening when the page was hidden. Tap the button to go on.',true);else if(e.reason=='time_limit'||e.reason=='upstream_error'||e.reason=='rate_limited')say('Listening stopped. Tap the button to go on.',true);else if(e.reason=='unavailable')b.hidden=true})});
