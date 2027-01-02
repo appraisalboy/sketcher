@@ -31,7 +31,7 @@ What comes back from an inspection:
 - `ext` is outside problems he saw himself. "Known problems" is only what the owner said.
 - `ffl` (interior floors, 2.6) choices are Hardwood, Laminate, Vinyl plank, Vinyl, Carpet, Tile and Other. The buttons for Hardwood and Vinyl plank read Wood and LVP. Pre-fill any other floor by name in `c`, like `["Tile","Concrete"]`; the app shows it as Other with the name filled in. `fbf` (bath floors) also has Vinyl plank.
 - The List page's index row (`renderIdx`, `secOf`) is built from the section headings. If you rename a heading or add a section, check `secOf`.
-- Walls can't be spoken any more. Speech on the other tabs is saved as a note.
+- There is no speech in the app any more (removed Jan 2, 2027; the old code is in git history at 3908c07). He records owner interviews with the tablet's own voice recorder and sends the audio with the sketch.
+- An item in Ask the owner can come back as "asked out loud, answer is on the recording". Get the answer from the audio. Don't treat it as blank, and don't use the pre-filled value in its place unless the owner says it.
+- Water, Sewer and Wired internet are in Ask the owner. Their keys (`water`, `sewer`, `net`) haven't changed.
 - `count` for Kitchen, Bath and 1/2 Bath also sets how many of each are on the photo list.
-
-`sw.js` must keep `stt/worker.js` and `stt/tap.js` in FILES. Without them each update erases the headset's speech files, and voice notes fail offline with the error "worker". If you build `sw.js` from a template elsewhere, change the template too.
